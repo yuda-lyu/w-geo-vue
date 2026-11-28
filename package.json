@@ -1,13 +1,13 @@
 {
   "name": "w-geo-vue",
-  "version": "1.1.57",
+  "version": "1.1.58",
   "main": "dist/w-geo-vue.umd.js",
   "dependencies": {
-    "w-component-vue": "^2.5.78",
-    "w-geo": "^1.2.50",
-    "w-highcharts-vue": "^1.0.70",
-    "w-table-vue": "^1.0.71",
-    "wsemi": "^1.9.83"
+    "w-component-vue": "^2.5.79",
+    "w-geo": "^1.2.51",
+    "w-highcharts-vue": "^1.0.71",
+    "w-table-vue": "^1.0.72",
+    "wsemi": "^1.9.84"
   },
   "devDependencies": {
     "@vue/cli-plugin-babel": "^5.0.8",
@@ -22,7 +22,7 @@
     "eslint-plugin-vue": "^9.10.0",
     "vue": "^2.7.16",
     "w-package-tools": "^1.1.32",
-    "w-package-tools-e2e": "^1.0.60"
+    "w-package-tools-e2e": "^1.0.61"
   },
   "scripts": {
     "serve": "vue-cli-service serve",
