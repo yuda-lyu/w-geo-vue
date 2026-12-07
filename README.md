@@ -9,8 +9,33 @@ A geo component for vue(vue2).
 [![npm download](https://img.shields.io/npm/dm/w-geo-vue.svg)](https://npmjs.org/package/w-geo-vue) 
 [![jsdelivr download](https://img.shields.io/jsdelivr/npm/hm/w-geo-vue.svg)](https://www.jsdelivr.com/package/npm/w-geo-vue)
 
-## Documentation
-To view documentation or get support, visit [docs](https://yuda-lyu.github.io/w-geo-vue/global.html).
+## 定位
+
+大地工程繪圖與液化分析之vue2元件套件
+
+## 何時用 / 不適用
+
+- 適用:依深度畫土柱圖(`WSoilColumn`、附深度指標的 `WSoilColumnWithAnchors`)
+- 適用:SPT 液化分析的整合畫面(`WSptLiqAnalysis`:分析法勾選、結果表格、深度剖線圖),或只畫深度剖線圖(`WSptLiqPlotDepth(s)` 系列)
+- 不適用:只要液化或土壤分類計算、不要畫面者,請用 w-geo
+- 不適用:一般統計圖表請用 w-plot-vue 或 w-highcharts-vue;地圖請用 w-leaflet-vue 或 w-maplibregl-vue
+
+## API 一覽
+
+<!-- wpt:api:start files=components/WGeoVue.vue -->
+
+| 名稱 | 參數 | 說明 |
+| --- | --- | --- |
+| WPlot2d | [options], [options.chart.width], [options.chart.height], [height] | 由Highcharts設定物件繪製2D圖，繪圖寬度取用設定物件內之chart.width，若非數字則使用400；繪圖高度優先取用設定物件內之chart.height，若非數字則取用組件height |
+| WSoilColumn | [items], [keyDepthStart], [keyDepthEnd], [keyText], [keyLegendCode], [mergeSameLayers], [kpIcon], [width], [height], [paddingStyle], [depthMin], [depthMax], [title], [tickSize], [segmentSize], [tickDownPositive], [tickDigits], [funFormatTickValue], [layerWithPopup], [layerCanClick], [optionsSegments] | 以WSegmentsVertical繪製隨深度之土柱圖，各土層依土壤圖例代碼(legendCode)顯示對應土壤圖示，為WSoilColumnWithAnchors與WSptLiqPlotDepths共用之土柱圖核心 事件:click-layer |
+| WSoilColumnWithAnchors | [items], [keyDepthStart], [keyDepthEnd], [width], [height], [groundY], [paddingBottom], [paddingLeft], [tickSize], [segmentSize], [depthMin], [depthMax], [tickDownPositive], [tickDigits], [funFormatTickValue], [groundColor], [groundWidth], [layerWithPopup], [layerCanClick], [optionsColumn], [optionsSegments], [markers], [markers.key], [markers.depth], [markers.text], [markers.subText], [markers.state], [markers.title], [markers.style], [markerStyle], [markerRight], [markerGap], [markerMinSpacing], [surfaceClearance] | 以WSoilColumn繪製隨深度之土柱圖，並於地表上方與土柱右側依深度錨定指標區塊(marker)，地表指標區塊(depth&lt;=0)靠右水平排列，地下指標區塊(depth>0)依深度定位於土柱右側並自動防重疊 事件:click-marker、click-layer |
+| WSptLiqAnalysis | [sptMethods], [sptMethodsSelects], [unitSvSvp], [rows], [kpTransRowKey], [kpHead], [kpDig], [keyParamSelects], [depthTitle], [optionsPic], [optionsTable], [optionsToolPlot], [optionsMethodData], [optionsMethodData.textMethods], [optionsMethodData.textTable] | 提供SPT液化分析之整合組件，含分析方法勾選區、分析結果數據表格(WTableEdit)，以及分析結果之深度剖線繪圖區(WSptLiqPlotDepthsWithGradesAndTools) 事件:update:sptMethodsSelects、error |
+| WSptLiqPlotDepth | [st], [st.key], [st.valueTitle], [st.depthTitle], [st.depthMin], [st.depthMax], [st.width], [st.height], [st.plotType], [st.item], [st.item.name], [st.item.data], [optionsPic], [optionsPic.useTooltip], [optionsPic.plotBorderColor], [optionsPic.softMax], [optionsPic.vDig], [optionsPic.titleFontFamily], [optionsPic.titleFontSize], [optionsPic.titleColor], [optionsPic.labelFontFamily], [optionsPic.labelFontSize], [optionsPic.labelColor], [optionsPic.legnedFontFamily], [optionsPic.legnedFontSize], [optionsPic.legnedColor], [optionsPic.legendBackgroundColor], [optionsPic.legnedBorderColor], [optionsPic.legendPosition] | 繪製單一參數之深度剖線圖，深度為縱軸(由上而下)、參數值為橫軸，當參數名稱含有'-FS'或'-cmpFS'時，會自動添加FS=1之基準線並將值軸範圍鎖定為0至3 |
+| WSptLiqPlotDepths | [sts], [optionsPic], [optionsPic.zoneTopHeight], [optionsPic.zoneBottomHeight], [optionsPic.spaceGeolayer], [optionsPic.spacePlot], [optionsPic.geocolKeyValueStart], [optionsPic.geocolKeyValueEnd], [optionsPic.geocolKeyText], [optionsPic.geocolKeyLegendCode], [optionsPic.geocolMergeSameLayers] | 並排繪製多個參數之深度剖線圖，當sts第1筆之key為'Geolayer'時，會於最左側改以土柱圖繪製地層並標註地下水位，其餘參數則各自呼叫WSptLiqPlotDepth繪圖，且僅最左側參數圖保留深度軸標題與刻度文字 |
+| WSptLiqPlotDepthsWithGrades | [sts], [withGrade], [optionsPic], [optionsPic.kpGrade], [optionsPic.kpGrade.title], [optionsPic.kpGrade.valueDig], [optionsPic.kpGrade.unit], [optionsPic.kpGrade.n], [optionsPic.kpGrade.tv0], [optionsPic.kpGrade.c0], [optionsPic.kpGrade.l0] | 於WSptLiqPlotDepths各參數圖上方添加分級評估結果，取用各參數圖數據最深處之值，並依kpGrade之分級門檻繪製等級條與顯示數值 |
+| WSptLiqPlotDepthsWithGradesAndTools | [sts], [keyStsSelects], [optionsPic], [textParams], [textTools], [textPlots], [textGeocolMergeSameLayers], [textPlotWithInfor], [textPlotWithLine], [textGeocolPlotWidth], [textPlotWidth], [textPlotHeight], [textDownloadPic], [textDownloadPicProcessing], [groupParams], [groupParams.title], [groupParams.flts], [groupParams.flts.keyFull], [groupParams.flts.keyPart], [groupParams.flts.text] | 於WSptLiqPlotDepthsWithGrades外，另提供參數勾選區與工具區之繪圖組件，可由使用者自行勾選欲繪製參數、切換土柱合併重複與鑽孔潛勢資訊、切換是否繪製折線、調整土柱圖寬與數據圖寬高，並可將繪圖區下載成為圖片 事件:update:keyStsSelects |
+
+<!-- wpt:api:end -->
 
 ## Example
 To view some examples for more understanding, visit examples:
@@ -86,3 +111,36 @@ new Vue({
     }
 })
 ```
+
+## 用法
+
+`Vue.use` 註冊全部元件後畫土柱圖(取自 `src/AppZoneWSoilColumn.vue`,只留前四層)。注意:`Vue.use` 註冊之 2D 圖標籤為 `w-plot-2-d`,不是 `w-plot-2d`。
+
+```vue
+<template>
+    <w-soil-column :items="items"></w-soil-column>
+</template>
+
+<script>
+import Vue from 'vue'
+import WGeoVue from 'w-geo-vue'
+
+Vue.use(WGeoVue)
+
+export default {
+    data: function() {
+        return {
+            items: [
+                { depthStart: 0, depthEnd: 2.025, legendCode: '207', description: 'Silty Gravel' },
+                { depthStart: 2.025, depthEnd: 5.025, legendCode: '227', description: 'Silty Fine Sand' },
+                { depthStart: 5.025, depthEnd: 6.525, legendCode: '227', description: 'Silty Fine Sand' },
+                { depthStart: 6.525, depthEnd: 8.025, legendCode: '106', description: 'Low Plasticity Clay' },
+            ],
+        }
+    },
+}
+</script>
+```
+
+## Documentation
+To view documentation or get support, visit [docs](https://yuda-lyu.github.io/w-geo-vue/global.html).
