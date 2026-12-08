@@ -1,14 +1,14 @@
 {
   "name": "w-geo-vue",
-  "version": "1.1.72",
+  "version": "1.1.73",
   "description": "大地工程繪圖與液化分析之vue2元件套件",
   "main": "dist/w-geo-vue.umd.js",
   "dependencies": {
-    "w-component-vue": "^2.5.93",
-    "w-geo": "^1.2.67",
-    "w-highcharts-vue": "^1.0.83",
-    "w-table-vue": "^1.0.84",
-    "wsemi": "^1.9.107"
+    "w-component-vue": "^2.5.94",
+    "w-geo": "^1.2.68",
+    "w-highcharts-vue": "^1.0.84",
+    "w-table-vue": "^1.0.85",
+    "wsemi": "^1.9.108"
   },
   "devDependencies": {
     "@vue/cli-plugin-babel": "^5.0.8",
@@ -22,8 +22,8 @@
     "eslint-plugin-promise": "^6.1.1",
     "eslint-plugin-vue": "^9.10.0",
     "vue": "^2.7.16",
-    "w-package-tools": "^1.1.37",
-    "w-package-tools-e2e": "^1.0.78"
+    "w-package-tools": "^1.1.39",
+    "w-package-tools-e2e": "^1.0.79"
   },
   "scripts": {
     "serve": "vue-cli-service serve",
