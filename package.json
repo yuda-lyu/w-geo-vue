@@ -1,11 +1,11 @@
 {
   "name": "w-geo-vue",
-  "version": "1.1.80",
+  "version": "1.1.81",
   "description": "大地工程繪圖與液化分析之vue2元件套件",
   "main": "dist/w-geo-vue.umd.js",
   "dependencies": {
     "w-component-vue": "^2.5.99",
-    "w-geo": "^1.2.75",
+    "w-geo": "^1.2.76",
     "w-highcharts-vue": "^1.0.89",
     "w-table-vue": "^1.0.90",
     "wsemi": "^1.9.112"
