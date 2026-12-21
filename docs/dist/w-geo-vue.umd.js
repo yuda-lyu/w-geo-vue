@@ -1,5 +1,5 @@
 /*!
- * w-geo-vue v1.1.100
+ * w-geo-vue v1.1.101
  * (c) 2018-2021 yuda-lyu(semisphere)
  * Released under the MIT License.
  */
