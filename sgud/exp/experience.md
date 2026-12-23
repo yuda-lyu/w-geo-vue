@@ -23,6 +23,16 @@
 - wsemi 1.9.36 起 `dig` 以 `isenum` 檢測輸入,非有效數字(`'0x10'`、`Infinity`、`'1e400'`、`'-'`、`''`、null)回傳空字串:呼叫 `dig` 前須先確認輸入恆為有限數(如先 `cdbl` 再 `dig`;`cdbl` 為 `isnum` 否則 0,否則 lodash `toFinite`,恆有限),或先以 `isenum` 判斷、不通過者走原樣文字.`dig` 之第二參數 `idig` 亦須為非負整數(`isp0int`),否則回傳空字串——使用端 `kpDig` 給非整數/字串位數會整欄空白(本套件預設值皆整數;未處理,僅記錄).
 - 全庫並行時 `quiet-run --lock` 佇列可達 8~10 條、等候 1 小時級;背景指令有 10 分鐘上限,排鎖必須 `nohup` detached;把「單元 + 全 e2e + 修前紅 + 變異 + 全套」寫成單一 session 腳本在一次鎖內序列跑完,可把排隊次數壓到一次(各階段 log 於 `tmp/geo34/log-*.txt`).
 
+## 數值判定改用有效數字(2026-12-22,gv1087)
+
+- `cdbl` 對非數值回 0,缺值因此被畫在深度 0:判定與轉值收斂成 `src/js/getENum.mjs`,直接把 `cdbl` 用在可能缺值之欄即有同樣問題.`getENum` 不給 `def` 預設值:呼叫端傳 `undefined`(表示沿用下游預設)時必須維持 `undefined`.
+- Highcharts 自行把 `'0x10'`、`Infinity` 之類轉為圖尺寸,故 `WPlot2d` 須把「像數字但非有效數字」之 `chart.width/height` 移除;`chart.height` 未給時 Highcharts 取容器高(此元件內為 400),不是組件 `height`——測試以「與未給同結果」比對,不假設尺寸.非首圖之寬另扣深度軸預留之 69px.
+- `WLevelGrade` 對 `low/up` 一律 `cdbl`、`value` 為 `null` 當 0:無效門檻另給 `vLow/vUp` 欄(`keyLow/keyUp`),值無效給 `NaN`.
+- 元件對拍(改前、改後各建一份 UMD):需正規化 scoped 樣式雜湊 `data-v-<8 碼>`(來源路徑不同)、wsemi 指令之亂數 id、highcharts id;先以同一建置對拍(應 0 差異)驗量法,再以改一個輸入值驗能判為不同.
+- 修前紅:`git archive HEAD src` 解到暫存夾,連同 `test/`(含 `tools/`、`pages/`)做一份前綴複本再跑;宿主頁之 `vue` 相對路徑須改深度;修前不存在之模組以暫存 shim(照修前判定式)補上.
+- 元件版面之相對比對(無效≡未給、字串≡number)抓不到「有效值被忽略」之改壞(兩側同樣被忽略):另加「有效值版面≠未給」或絕對尺寸斷言;土層測試資料之起深不取 0、訖深不取預設值,否則「取資料極值」與「取回退值」分不出.
+- `.vue` 之 mutcheck 以 `--test-cmd` 加 `--grep "<元件名> "`、`--bail` 分元件跑(仍須同時給 `--test-files`,否則拒跑 e2e);指標土柱元件每個變異約 40～70 秒,全檔不及時以 `--max` 抽樣.
+
 ## e2e(`test/e2e-liq-analysis.test.mjs`)
 
 - 建置待測物:`test/tools/e2e-setup.mjs` 之 `buildUmd` 以 rollup 建 `WGeoVue.vue` 到 `test/_tmp/liq-analysis/`(約 15~20 秒,不覆寫版控 `dist/`);環境變數 `E2E_SRC_COMPONENTS` 指向另一份 components 資料夾可測副本(變異驗證/修前紅;副本須在專案根之下以解析 node_modules,如 `tmp/mut-xxx/src/components`,其 `../js` 一併複製).

@@ -48,12 +48,13 @@ import trim from 'lodash-es/trim.js'
 import filter from 'lodash-es/filter.js'
 import cloneDeep from 'lodash-es/cloneDeep.js'
 import iseobj from 'wsemi/src/iseobj.mjs'
-import isnum from 'wsemi/src/isnum.mjs'
 import isfun from 'wsemi/src/isfun.mjs'
 import cdbl from 'wsemi/src/cdbl.mjs'
 import dig from 'wsemi/src/dig.mjs'
+import arrFilterByENum from 'wsemi/src/arrFilterByENum.mjs'
 import WSegmentsVertical from 'w-component-vue/src/components/WSegmentsVertical.vue'
 import getSoilCodeIcon from '../js/getSoilCodeIcon.mjs'
+import getENum from '../js/getENum.mjs'
 
 
 /**
@@ -208,24 +209,26 @@ export default {
 
         depthMinEff: function() {
             let vo = this
-            if (isnum(vo.depthMin)) {
-                return cdbl(vo.depthMin)
+            let dm = getENum(vo.depthMin, null)
+            if (dm !== null) {
+                return dm
             }
-            let ds = filter(map(vo.items, vo.keyDepthStart), isnum)
+            let ds = arrFilterByENum(map(vo.items, vo.keyDepthStart))
             if (ds.length > 0) {
-                return Math.min(...map(ds, cdbl))
+                return Math.min(...ds)
             }
             return 0
         },
 
         depthMaxEff: function() {
             let vo = this
-            if (isnum(vo.depthMax)) {
-                return cdbl(vo.depthMax)
+            let dm = getENum(vo.depthMax, null)
+            if (dm !== null) {
+                return dm
             }
-            let ds = filter(map(vo.items, vo.keyDepthEnd), isnum)
+            let ds = arrFilterByENum(map(vo.items, vo.keyDepthEnd))
             if (ds.length > 0) {
-                return Math.max(...map(ds, cdbl))
+                return Math.max(...ds)
             }
             return 12
         },

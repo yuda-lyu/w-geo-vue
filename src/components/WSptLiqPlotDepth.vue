@@ -31,8 +31,7 @@ import map from 'lodash-es/map.js'
 // import cloneDeep from 'lodash-es/cloneDeep.js'
 import isestr from 'wsemi/src/isestr.mjs'
 import iseobj from 'wsemi/src/iseobj.mjs'
-import isnum from 'wsemi/src/isnum.mjs'
-import cdbl from 'wsemi/src/cdbl.mjs'
+import getENum from '../js/getENum.mjs'
 import WPlot2d from './WPlot2d.vue'
 import spc2html from '../js/spc2html.mjs'
 import getDefOpt from '../js/getDefOpt.mjs'
@@ -179,6 +178,12 @@ function genOpt(st = {}, optionsPic = {}) {
     let { item, width, height, valueTitle, depthTitle, depthMin, depthMax, plotType } = st
     // console.log('st', st)
 
+    //寬高與深度範圍非有效數字者視為未給
+    width = getENum(width, undefined)
+    height = getENum(height, undefined)
+    depthMin = getENum(depthMin, undefined)
+    depthMax = getENum(depthMax, undefined)
+
     //oneLine
     let oneLine = true
     if (true) {
@@ -320,12 +325,7 @@ export default {
     methods: {
 
         getWidth: function(opt) {
-            let w = get(opt, 'chart.width', null)
-            if (!isnum(w)) {
-                w = 400
-            }
-            w = cdbl(w)
-            return w
+            return getENum(get(opt, 'chart.width'), 400)
         },
 
     }

@@ -26,7 +26,7 @@ A geo component for vue(vue2).
 
 | 名稱 | 參數 | 說明 |
 | --- | --- | --- |
-| WPlot2d | [options], [options.chart.width], [options.chart.height], [height] | 由Highcharts設定物件繪製2D圖，繪圖寬度取用設定物件內之chart.width，若非數字則使用400；繪圖高度優先取用設定物件內之chart.height，若非數字則取用組件height |
+| WPlot2d | [options], [options.chart.width], [options.chart.height], [height] | 由Highcharts設定物件繪製2D圖，繪圖寬度取用設定物件內之chart.width，若非有效數字則使用400；繪圖高度優先取用設定物件內之chart.height，若非有效數字則取用組件height |
 | WSoilColumn | [items], [keyDepthStart], [keyDepthEnd], [keyText], [keyLegendCode], [mergeSameLayers], [kpIcon], [width], [height], [paddingStyle], [depthMin], [depthMax], [title], [tickSize], [segmentSize], [tickDownPositive], [tickDigits], [funFormatTickValue], [layerWithPopup], [layerCanClick], [optionsSegments] | 以WSegmentsVertical繪製隨深度之土柱圖，各土層依土壤圖例代碼(legendCode)顯示對應土壤圖示，為WSoilColumnWithAnchors與WSptLiqPlotDepths共用之土柱圖核心 事件:click-layer |
 | WSoilColumnWithAnchors | [items], [keyDepthStart], [keyDepthEnd], [width], [height], [groundY], [paddingBottom], [paddingLeft], [tickSize], [segmentSize], [depthMin], [depthMax], [tickDownPositive], [tickDigits], [funFormatTickValue], [groundColor], [groundWidth], [layerWithPopup], [layerCanClick], [optionsColumn], [optionsSegments], [markers], [markers.key], [markers.depth], [markers.text], [markers.subText], [markers.state], [markers.title], [markers.style], [markerStyle], [markerRight], [markerGap], [markerMinSpacing], [surfaceClearance] | 以WSoilColumn繪製隨深度之土柱圖，並於地表上方與土柱右側依深度錨定指標區塊(marker)，地表指標區塊(depth&lt;=0)靠右水平排列，地下指標區塊(depth>0)依深度定位於土柱右側並自動防重疊 事件:click-marker、click-layer |
 | WSptLiqAnalysis | [sptMethods], [sptMethodsSelects], [unitSvSvp], [rows], [kpTransRowKey], [kpHead], [kpDig], [keyParamSelects], [depthTitle], [optionsPic], [optionsTable], [optionsToolPlot], [optionsMethodData], [optionsMethodData.textMethods], [optionsMethodData.textTable] | 提供SPT液化分析之整合組件，含分析方法勾選區、分析結果數據表格(WTableEdit)，以及分析結果之深度剖線繪圖區(WSptLiqPlotDepthsWithGradesAndTools) 事件:update:sptMethodsSelects、error |
@@ -141,6 +141,14 @@ export default {
 }
 </script>
 ```
+
+## Breaking changes
+
+版本晚於 1.1.102:
+
+- **數值判定改用有效數字**(深度、深度範圍、寬高、間距、水位、分級門檻、深度剖線圖之資料欄、指標深度、圖例邊界):只接受有限數字,或去頭尾空白後為十進位寫法之數字字串(wsemi `isenum`),通過者轉為數值後使用。`'0x10'`、`'0b11'`、`'Infinity'`、`'1e400'`、`NaN`、`±Infinity` 一律視同未給:取預設值或資料之極值,或略過該點。輸入皆為有效數字時,輸出與先前相同。
+- **缺深度或深度無效之列不再畫在深度 0**:該列之點在各參數圖與 FS 比較圖皆不畫,分級取用之最深值亦只看深度有效之列;該列之 `depthStart`、`depthEnd` 有效者仍納入深度範圍,使參數圖與土柱圖之深度軸一致。
+- **分級門檻為字串時以數值取中點**(例如 `'5'`、`'15'` 之級落在 10);分級取用之值無效時不顯示箭頭。
 
 ## Documentation
 To view documentation or get support, visit [docs](https://yuda-lyu.github.io/w-geo-vue/global.html).

@@ -113,6 +113,63 @@ export async function openPage(opt = {}) {
 }
 
 
+//openCompPage, 每案例一個新瀏覽器, 於元件宿主頁(test/pages/components.html)載入 fdUmd 之 UMD 後掛載指定元件(props 由呼叫端給定, 屬 setup)
+//頁面一律不連網: http(s) 請求攔下並記於 ctx.net
+export async function openCompPage(fdUmd, tag, props, opt = {}) {
+    let { viewport = VIEWPORT, slots = [] } = opt
+    let browser = await launchBrowser()
+    let ctx = {
+        browser,
+        page: null,
+        pageErrors: [],
+        net: [],
+        close: async () => {
+            await browser.close()
+        },
+    }
+    try {
+        let page = await openCasePage(browser, { contextOptions: { viewport } })
+        ctx.page = page
+        page.on('pageerror', (e) => ctx.pageErrors.push(String(e)))
+        await page.route(/^https?:/, (route) => {
+            ctx.net.push(route.request().url())
+            return route.abort()
+        })
+        await page.goto(pageUrl('components.html'))
+        await page.addScriptTag({ path: path.join(fdUmd, 'w-geo-vue.umd.js') })
+        await page.evaluate((a) => window.__mount(a.tag, a.props, a.slots), { tag, props, slots })
+    }
+    catch (err) {
+        await browser.close()
+        throw err
+    }
+    return ctx
+}
+
+
+//chartsData, 頁面上各 Highcharts 圖實際畫出之資料點與尺寸(取自圖表實例): [{ w, h, xMin, xMax, series: [{ name, points: [[x, y], ...] }] }]
+export function chartsData(page) {
+    return page.evaluate(() => {
+        let out = []
+        let walk = (vm) => {
+            let c = vm.chart
+            if (c && c.series && c.xAxis) {
+                out.push({
+                    w: c.chartWidth,
+                    h: c.chartHeight,
+                    xMin: c.xAxis[0].min,
+                    xMax: c.xAxis[0].max,
+                    series: c.series.map((s) => ({ name: s.name, points: (s.points || []).map((p) => [p.x, p.y]) })),
+                })
+            }
+            vm.$children.forEach(walk)
+        }
+        walk(window.__vm)
+        return out
+    })
+}
+
+
 //setRows, 換輸入列(經宿主頁 __vm, 屬 setup)
 export async function setRows(ctx, rows, opt = {}) {
     let { waitTable = true } = opt

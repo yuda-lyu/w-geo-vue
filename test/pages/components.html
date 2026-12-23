@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-tw">
+<head>
+    <meta charset="UTF-8" />
+    <title>components host</title>
+
+    <!-- 宿主頁: 以本地 vue 開發版(有 Vue warn)掛載 w-geo-vue 之任一元件; UMD 由測試端以 addScriptTag 載入(各元件測試建到 test/_tmp/components/) -->
+    <script src="../../node_modules/vue/dist/vue.js"></script>
+    <style>
+        body { margin: 0; }
+        #app { width: 1300px; padding: 10px; }
+    </style>
+</head>
+<body>
+    <div id="app"></div>
+
+    <script>
+        //__mount, 測試端於載入 UMD 後呼叫: 掛載 tag 元件並傳入 props(setup, 非 act); 回傳掛載之 Vue 根實例
+        //slots 給定之作用域 slot 名稱, 各以 div[data-slot] 顯示收到之 width x height
+        window.__mount = function(tag, props, slots) {
+            Vue.use(window['w-geo-vue'])
+            window.__errs = []
+            Vue.config.errorHandler = function(err) {
+                window.__errs.push(String(err && err.message ? err.message : err))
+            }
+            window.__vm = new Vue({
+                el: '#app',
+                data: {
+                    tag: tag,
+                    props: props,
+                },
+                render: function(h) {
+                    var scopedSlots = {}
+                    ;(slots || []).forEach(function(name) {
+                        scopedSlots[name] = function(p) {
+                            return h('div', { attrs: { 'data-slot': name } }, [p.width + 'x' + p.height])
+                        }
+                    })
+                    return h('div', { attrs: { id: 'app' } }, [h(this.tag, { props: this.props, scopedSlots: scopedSlots })])
+                },
+            })
+        }
+    </script>
+</body>
+</html>

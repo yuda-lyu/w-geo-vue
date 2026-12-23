@@ -87,8 +87,8 @@ import map from 'lodash-es/map.js'
 import filter from 'lodash-es/filter.js'
 import get from 'lodash-es/get.js'
 import sortBy from 'lodash-es/sortBy.js'
-import isnum from 'wsemi/src/isnum.mjs'
-import cdbl from 'wsemi/src/cdbl.mjs'
+import arrFilterByENum from 'wsemi/src/arrFilterByENum.mjs'
+import getENum from '../js/getENum.mjs'
 import WSoilColumn from './WSoilColumn.vue'
 
 
@@ -300,37 +300,39 @@ export default {
 
         depthMinEff: function() {
             let vo = this
-            if (isnum(vo.depthMin)) {
-                return cdbl(vo.depthMin)
+            let dmin = getENum(vo.depthMin, null)
+            if (dmin !== null) {
+                return dmin
             }
-            let ds = filter(map(vo.items, vo.keyDepthStart), isnum)
+            let ds = arrFilterByENum(map(vo.items, vo.keyDepthStart))
             if (ds.length > 0) {
-                return Math.min(...map(ds, cdbl))
+                return Math.min(...ds)
             }
             return 0
         },
 
         depthMaxEff: function() {
             let vo = this
-            if (isnum(vo.depthMax)) {
-                return cdbl(vo.depthMax)
+            let dmax = getENum(vo.depthMax, null)
+            if (dmax !== null) {
+                return dmax
             }
-            let ds = filter(map(vo.items, vo.keyDepthEnd), isnum)
+            let ds = arrFilterByENum(map(vo.items, vo.keyDepthEnd))
             if (ds.length > 0) {
-                return Math.max(...map(ds, cdbl))
+                return Math.max(...ds)
             }
             //無土層數據時回退為地下指標最深處放大1.25倍
-            let dm = filter(map(vo.markers, 'depth'), (d) => {
-                return isnum(d) && cdbl(d) > 0
+            let dm = filter(arrFilterByENum(map(vo.markers, 'depth')), (d) => {
+                return d > 0
             })
-            return dm.length > 0 ? Math.max(...map(dm, cdbl)) * 1.25 : 12
+            return dm.length > 0 ? Math.max(...dm) * 1.25 : 12
         },
 
-        //地表指標區塊(depth<=0): 以flex排列故不需計算x座標
+        //地表指標區塊(depth<=0, 含深度非有效數字者): 以flex排列故不需計算x座標
         markersSurf: function() {
             let vo = this
             return filter(vo.markers, (m) => {
-                return !(isnum(get(m, 'depth')) && cdbl(get(m, 'depth')) > 0)
+                return !(getENum(get(m, 'depth'), 0) > 0)
             })
         },
 
@@ -338,14 +340,14 @@ export default {
         markersDeep: function() {
             let vo = this
             let ms = filter(vo.markers, (m) => {
-                return isnum(get(m, 'depth')) && cdbl(get(m, 'depth')) > 0
+                return getENum(get(m, 'depth'), 0) > 0
             })
             ms = sortBy(ms, (m) => {
-                return cdbl(m.depth)
+                return getENum(m.depth, 0)
             })
             let prevY = null
             return map(ms, (m) => {
-                let y = Math.max(vo.d2y(cdbl(m.depth)), vo.groundY + vo.surfaceClearance)
+                let y = Math.max(vo.d2y(getENum(m.depth, 0)), vo.groundY + vo.surfaceClearance)
                 if (prevY !== null) {
                     y = Math.max(y, prevY + vo.markerMinSpacing)
                 }

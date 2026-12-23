@@ -1,5 +1,5 @@
 import get from 'lodash-es/get.js'
-import cdbl from 'wsemi/src/cdbl.mjs'
+import getENum from './getENum.mjs'
 
 
 /**
@@ -13,14 +13,10 @@ function setLegendLoc(opt, optionsPic = {}) {
 
     let legendPosition = get(optionsPic, 'legendPosition', 'bottomleft')
 
-    let ml = get(opt, 'chart.marginLeft') || get(opt, 'chart.margin-left')
-    ml = cdbl(ml)
-    let mr = get(opt, 'chart.marginRight') || get(opt, 'chart.margin-right')
-    mr = cdbl(mr)
-    let mt = get(opt, 'chart.marginTop') || get(opt, 'chart.margin-top')
-    mt = cdbl(mt)
-    let mb = get(opt, 'chart.marginBottom') || get(opt, 'chart.margin-bottom')
-    mb = cdbl(mb)
+    let ml = getENum(get(opt, 'chart.marginLeft'), 0) || getENum(get(opt, 'chart.margin-left'), 0)
+    let mr = getENum(get(opt, 'chart.marginRight'), 0) || getENum(get(opt, 'chart.margin-right'), 0)
+    let mt = getENum(get(opt, 'chart.marginTop'), 0) || getENum(get(opt, 'chart.margin-top'), 0)
+    let mb = getENum(get(opt, 'chart.marginBottom'), 0) || getENum(get(opt, 'chart.margin-bottom'), 0)
     // console.log('ml', ml)
     // console.log('mr', mr)
     // console.log('mt', mt)

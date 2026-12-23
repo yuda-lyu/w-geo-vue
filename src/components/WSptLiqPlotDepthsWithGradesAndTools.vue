@@ -259,7 +259,6 @@ import get from 'lodash-es/get.js'
 import each from 'lodash-es/each.js'
 import map from 'lodash-es/map.js'
 import size from 'lodash-es/size.js'
-import isNumber from 'lodash-es/isNumber.js'
 import pull from 'lodash-es/pull.js'
 import cloneDeep from 'lodash-es/cloneDeep.js'
 import isestr from 'wsemi/src/isestr.mjs'
@@ -272,6 +271,7 @@ import WButtonChip from 'w-component-vue/src/components/WButtonChip.vue'
 import WSwitch from 'w-component-vue/src/components/WSwitch.vue'
 import WSlider from 'w-component-vue/src/components/WSlider.vue'
 import WSptLiqPlotDepthsWithGrades from './WSptLiqPlotDepthsWithGrades.vue'
+import getENum from '../js/getENum.mjs'
 
 
 /**
@@ -743,22 +743,14 @@ export default {
                 }
                 // console.log(v.key, v)
 
-                //width
-                let _width = get(v, 'width', '')
-                let width = vo.plotWidth
-                if (isNumber(_width)) {
-                    width = _width
-                }
+                //width, st.width非有效數字時用工具區之寬度
+                let width = getENum(get(v, 'width'), vo.plotWidth)
                 if (v.key === 'Geolayer') {
                     width = vo.geocolPlotWidth
                 }
 
                 //height
-                let _height = get(v, 'height', '')
-                let height = vo.plotHeight
-                if (isNumber(_height)) {
-                    height = _height
-                }
+                let height = getENum(get(v, 'height'), vo.plotHeight)
 
                 //plotType
                 let plotType = get(v, 'plotType', '')

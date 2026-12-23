@@ -24,8 +24,11 @@
                         {{getTitle(props.st)}}
                     </div>
 
+                    <!-- 箭頭定位用vLow、vUp(數值), 顯示之low、up照原輸入值(由各slot輸出) -->
                     <WLevelGrade
                         v-bind="getAttrs(props.st)"
+                        keyLow="vLow"
+                        keyUp="vUp"
                     >
                         <template v-slot:low="props">
                             <span v-if="!props.level.outer">
@@ -64,71 +67,16 @@
 
 <script>
 import get from 'lodash-es/get.js'
-import size from 'lodash-es/size.js'
 import each from 'lodash-es/each.js'
-import reverse from 'lodash-es/reverse.js'
+import findLast from 'lodash-es/findLast.js'
 import ispint from 'wsemi/src/ispint.mjs'
-import isnum from 'wsemi/src/isnum.mjs'
 import iseobj from 'wsemi/src/iseobj.mjs'
 import dig from 'wsemi/src/dig.mjs'
-import cdbl from 'wsemi/src/cdbl.mjs'
 import cstr from 'wsemi/src/cstr.mjs'
 import WLevelGrade from 'w-component-vue/src/components/WLevelGrade.vue'
 import WSptLiqPlotDepths from './WSptLiqPlotDepths.vue'
-
-
-function getLevelsAndValue(grade, v) {
-
-    //levels, value
-    let levels = []
-    let value = null
-    for (let i = 0; i <= grade.n; i++) {
-        let ks = `tv${i}`
-        let low = get(grade, ks, '')
-        let ke = `tv${i + 1}`
-        let up = get(grade, ke, '')
-        let cs = get(grade, `c${i}`, '')
-        let text = get(grade, `l${i}`, '')
-        let outer = false
-        let range = ''
-        if (isnum(low) && isnum(up)) {
-            range = `${low}~${up}`
-        }
-        else {
-            outer = true
-            up = 1e20
-            range = `>${low}`
-        }
-        let level = {
-            outer,
-            range,
-            low,
-            up,
-            delimiter: '~',
-            text,
-            color: cs,
-        }
-        if (isnum(low) && isnum(up)) {
-            if (v >= low && v < up) {
-                value = (low + up) / 2
-            }
-        }
-        else {
-            if (v >= low) {
-                value = low
-            }
-        }
-        levels.push(level)
-    }
-
-    //reverse
-    levels = reverse(levels)
-
-    return {
-        levels,
-        value,
-    }
-}
+import getENum from '../js/getENum.mjs'
+import getLevelsAndValue from '../js/getLevelsAndValue.mjs'
 
 
 /**
@@ -251,11 +199,11 @@ export default {
         useOptionsPic: function() {
             let vo = this
 
-            //optionsPic
+            //optionsPic, zoneTopHeight與zoneBottomHeight非有效數字者視為未給, 沿用本組件預設
             let optionsPic = {
-                zoneTopHeight: vo.withGrade ? 115 : 0,
-                zoneBottomHeight: 0,
                 ...vo.optionsPic,
+                zoneTopHeight: getENum(get(vo, 'optionsPic.zoneTopHeight'), vo.withGrade ? 115 : 0),
+                zoneBottomHeight: getENum(get(vo, 'optionsPic.zoneBottomHeight'), 0),
             }
             // console.log('useOptionsPic', optionsPic)
 
@@ -290,17 +238,14 @@ export default {
             let rows = get(st, 'item.data', [])
             // console.log('rows', rows)
 
-            //n
-            let n = size(rows)
-            // console.log('n', n)
-
-            //rowEnd
-            let rowEnd = get(rows, n - 1, [])
+            //rowEnd, 只取深度有效之最後一列
+            let rowEnd = findLast(rows, (r) => {
+                return getENum(get(r, 0), null) !== null
+            })
             // console.log('rowEnd', rowEnd)
 
-            //value
-            let value = get(rowEnd, 1, 0)
-            value = cdbl(value)
+            //value, 非有效數字為null, 不落入任何級
+            let value = getENum(get(rowEnd, 1), null)
             // console.log('value', value)
 
             //grade
@@ -331,7 +276,7 @@ export default {
             let text = get(r, 'grade.title', '')
             let valueDig = get(r, 'grade.valueDig', '')
             let value = get(r, 'value', 0)
-            if (ispint(valueDig)) {
+            if (ispint(valueDig) && value !== null) {
                 value = dig(value, valueDig)
             }
             let unit = get(r, 'grade.unit', '')

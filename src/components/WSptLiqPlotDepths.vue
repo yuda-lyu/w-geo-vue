@@ -6,10 +6,10 @@
             v-if="hasGeolayer"
         >
 
-            <div :style="`width:${stGl.width}px; height:${zoneTopHeight}px; overflow:auto;`">
+            <div :style="`width:${geocolWidth}px; height:${zoneTopHeight}px; overflow:auto;`">
                 <slot
                     name="zone-top-geolayer"
-                    :width="stGl.width"
+                    :width="geocolWidth"
                     :height="zoneTopHeight"
                 ></slot>
             </div>
@@ -17,8 +17,8 @@
             <!-- paddingStyle須配合getDefChart的margin值 -->
             <WSoilColumn
                 :items="geocolItems"
-                :width="stGl.width"
-                :height="stGl.height"
+                :width="geocolWidth"
+                :height="geocolHeight"
                 :paddingStyle="paddingStyleGeolayer"
                 :tickSize="30"
                 :segmentSize="25"
@@ -67,10 +67,10 @@
                 </template>
             </WSoilColumn>
 
-            <div :style="`width:${stGl.width}px; height:${zoneBottomHeight}px; overflow:auto;`">
+            <div :style="`width:${geocolWidth}px; height:${zoneBottomHeight}px; overflow:auto;`">
                 <slot
                     name="zone-bottom-geolayer"
-                    :width="stGl.width"
+                    :width="geocolWidth"
                     :height="zoneBottomHeight"
                 ></slot>
             </div>
@@ -129,8 +129,7 @@ import get from 'lodash-es/get.js'
 import map from 'lodash-es/map.js'
 import filter from 'lodash-es/filter.js'
 import iseobj from 'wsemi/src/iseobj.mjs'
-import isnum from 'wsemi/src/isnum.mjs'
-import cdbl from 'wsemi/src/cdbl.mjs'
+import getENum from '../js/getENum.mjs'
 import WSoilColumn from './WSoilColumn.vue'
 import WSptLiqPlotDepth from './WSptLiqPlotDepth.vue'
 import getDefChart from '../js/getDefChart.mjs'
@@ -158,7 +157,9 @@ import getDefChart from '../js/getDefChart.mjs'
  * @vue-computed {Object} paddingStyleGeolayer 回傳土柱圖之內距物件，供上下對齊Highcharts繪圖區
  * @vue-computed {Object} stGl 回傳土柱圖之繪圖狀態物件，若sts第1筆非土柱圖則回傳null
  * @vue-computed {Boolean} hasGeolayer 回傳是否繪製土柱圖布林值
- * @vue-computed {Number} waterLevel 回傳地下水位深度數字，單位m
+ * @vue-computed {Number} waterLevel 回傳地下水位深度數字，單位m，非有效數字時為0
+ * @vue-computed {Number} geocolWidth 回傳土柱圖寬度數字，非有效數字時為undefined(沿用WSoilColumn預設)
+ * @vue-computed {Number} geocolHeight 回傳土柱圖高度數字，非有效數字時為undefined(沿用WSoilColumn預設)
  * @vue-computed {Array} stOthers 回傳土柱圖以外之各參數繪圖狀態物件陣列，且非最左側者自動清除深度軸標題
  * @vue-computed {Number} zoneTopHeight 回傳繪圖上方插槽區塊高度數字
  * @vue-computed {Number} zoneBottomHeight 回傳繪圖下方插槽區塊高度數字
@@ -232,10 +233,21 @@ export default {
 
             let vo = this
 
-            let wl = get(vo, 'stGl.waterLevel', 0)
+            let wl = getENum(get(vo, 'stGl.waterLevel'), 0)
             // console.log('waterLevel', wl)
 
             return wl
+        },
+
+        //土柱圖寬高, 非有效數字者視為未給(沿用WSoilColumn預設)
+        geocolWidth: function() {
+            let vo = this
+            return getENum(get(vo, 'stGl.width'), undefined)
+        },
+
+        geocolHeight: function() {
+            let vo = this
+            return getENum(get(vo, 'stGl.height'), undefined)
         },
 
         stOthers: function() {
@@ -266,14 +278,14 @@ export default {
 
         zoneTopHeight: function() {
             let vo = this
-            let h = get(vo, 'optionsPic.zoneTopHeight', 0)
+            let h = getENum(get(vo, 'optionsPic.zoneTopHeight'), 0)
             // console.log('zoneTopHeight', h)
             return h
         },
 
         zoneBottomHeight: function() {
             let vo = this
-            let h = get(vo, 'optionsPic.zoneBottomHeight', 0)
+            let h = getENum(get(vo, 'optionsPic.zoneBottomHeight'), 0)
             // console.log('zoneBottomHeight', h)
             return h
         },
@@ -316,22 +328,14 @@ export default {
 
         spaceGeolayer: function() {
             let vo = this
-            let r = get(vo, 'optionsPic.spaceGeolayer', null)
-            if (!isnum(r)) {
-                r = 10 //預設10px
-            }
-            r = cdbl(r)
+            let r = getENum(get(vo, 'optionsPic.spaceGeolayer'), 10) //預設10px
             // console.log('spaceGeolayer', r)
             return r
         },
 
         spacePlot: function() {
             let vo = this
-            let r = get(vo, 'optionsPic.spacePlot', null)
-            if (!isnum(r)) {
-                r = 0
-            }
-            r = cdbl(r)
+            let r = getENum(get(vo, 'optionsPic.spacePlot'), 0)
             // console.log('spacePlot', r)
             return r
         },
@@ -340,12 +344,7 @@ export default {
     methods: {
 
         getWidth: function(opt) {
-            let w = get(opt, 'chart.width', null)
-            if (!isnum(w)) {
-                w = 400
-            }
-            w = cdbl(w)
-            return w
+            return getENum(get(opt, 'chart.width'), 400)
         },
 
     }

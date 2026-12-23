@@ -66,15 +66,67 @@
 - 與 R05 之關係:首次渲染只分析一次之行為不變(`sptMethodsSelectsTrans: this.sptMethodsSelects`);修正只動勾選維護,不動分析路徑.
 - 盤點:`rg -n "keyStsSelects|stsKeysPrev|getKeyStsSelects" src`(元件唯一寫入點為 `changeStsAndKeyParamSelects`;使用者勾選參數經子元件 `update:keyStsSelects` 以 `.sync` 寫回,合於③).
 - 測試:`test/unit-getKeyStsSelects.test.mjs` 八案(首次、新勾選/取消/再勾選、使用者選擇維持、全取消不恢復、sts 為空、同一參照、過濾設定、輸入不變);`test/e2e-liq-analysis.test.mjs` 之 E2E-010~015(掛載 sptSeed 之 4 參數已勾並有圖;真滑鼠勾選/取消勾選 sptTY〔不寫回與 `.sync` 寫回〕;掛載後使用端改 prop;掛載時無資料其後給 rows;使用者選擇維持與全取消再勾選;分析次數〔首次一次、每次勾選一次、prop 改變一次、錯誤資料首次只發一次 error〕).
-- 變異驗證(把各修正拿掉須轉紅,2026-11-01 全數轉紅〔b2 為等價變異〕,腳本 `session.mjs` 隨修正報告存於證據夾 `C:\opensrcOper\dnow\20261031234910\agent-out\geo34-evidence\`,非版控):未重設(m1,E2E-014 轉紅)、保留已消失之鍵(m2,E2E-011×2、E2E-012 與單元轉紅)、只在首次加入(m3,即修前行為,e2e 7 案與單元 3 案轉紅)、前次鍵集不更新(m4,E2E-014 與單元 3 案轉紅)、初值為空陣列(m5,R05 首次只發一次 error 與 E2E-015×4 轉紅)、無 `hasSelects` 防護(m6,E2E-014 轉紅).B 部分:`getCellText` 改回 `isnum`(b1,兩案轉紅);`cvNumCols` 改回 `isnum`(b2,**等價變異**:`isSafeNum` 與顯示比對已對所有非有效數字字串判為文字,`isenum` 僅為單一定義之防線,找不到可區分之輸入).
+- 變異驗證(把各修正拿掉須轉紅,2026-11-01 全數轉紅〔b2 為等價變異〕,腳本 `session.mjs` 隨當輪修正報告存於主控之任務證據夾,非版控):未重設(m1,E2E-014 轉紅)、保留已消失之鍵(m2,E2E-011×2、E2E-012 與單元轉紅)、只在首次加入(m3,即修前行為,e2e 7 案與單元 3 案轉紅)、前次鍵集不更新(m4,E2E-014 與單元 3 案轉紅)、初值為空陣列(m5,R05 首次只發一次 error 與 E2E-015×4 轉紅)、無 `hasSelects` 防護(m6,E2E-014 轉紅).B 部分:`getCellText` 改回 `isnum`(b1,兩案轉紅);`cvNumCols` 改回 `isnum`(b2,**等價變異**:`isSafeNum` 與顯示比對已對所有非有效數字字串判為文字,`isenum` 僅為單一定義之防線,找不到可區分之輸入).
 - 修前紅(HEAD 之 components 跑同一組 R06 測試):10 案中 7 案轉紅(勾選/取消勾選 sptTY ×2、掛載後改 prop、使用者選擇維持、分析次數 ×3 之後半段〔皆因 sptTY/sptSeed 之參數未勾〕),**掛載即 sptSeed、掛載時無資料、首次錯誤資料只發一次 3 案修前即綠**——即「以 `sptMethodsSelects:['sptSeed']` 掛載」之驗證建議 1 在修前不重現,故障路徑為掛載後才新增之方法.
 - 判準:已套=新勾選之方法其 4 參數已勾並有圖;未套=新勾選方法之參數出現於參數區但未勾.
+
+### R07 數值判定:本套件自己讀取或判斷之數值一律「有效數字」,缺深度之列不畫點(1.1.102 之後)
+
+- 規則:深度、深度範圍、寬高、間距、水位、分級門檻與分級取用之值、繪圖資料欄、指標深度、圖表邊界等由本套件讀取或判斷之值,以**有效數字**認定(wsemi `isenum`:有限數字,或去頭尾空白後為十進位寫法之數字字串),通過者轉 number 後才使用(檢測之值即使用之值).`'0x10'`、`'0b11'`、`'Infinity'`、`'1e400'`、`NaN`、`±Infinity` 為無效.無效者沿用該站點「未給」之結果(取預設、取資料極值、不畫),不新增錯誤訊息、不改預設值.
+- 缺深度或深度無效之列:各參數圖與 FS 比較圖皆不畫該列之點,不影響其他列;「取最後一列之值定分級」只看深度有效之列;深度範圍取自全部列之有效 `depthStart`、`depthEnd`(各自判定;缺的只是取樣點深度,層界仍有效,納入才與土柱圖之深度軸一致;主控裁定 2026-12-23).有效參數值只出現在缺深度之列時,該參數不出圖.
+- 繪圖資料欄:`'-'`、`'NP'`、`''`、`null` 轉 `null` 使該點略過(刻意,不是缺陷);`'Infinity'`、`'0x10'` 等亦略過.
+- 分級門檻:兩端皆有效取中點(數值相加);上端無效為開放區間(`>low`);下端無效該級不落入任何值;`range` 顯示文字照原輸入值;值無效時不落入任何級(不顯示箭頭).
+- 單一擁有者:`src/js/getENum.mjs`(`getENum(v, def)`;刻意不給參數預設值,`def` 傳 `undefined` 即回 `undefined`);整陣列過濾用 wsemi `arrFilterByENum`;分級為 `src/js/getLevelsAndValue.mjs`(自 `.vue` 抽出,回傳之級另含 `vLow`、`vUp` 供 `WLevelGrade` 之 `keyLow`、`keyUp`,使無效門檻不被元件庫之轉型比中).
+- 盤點(三條皆可重跑):`git grep -nE "isnum\(|cdbl\(|isint\(|cint\(" -- src ':!src/App*.vue'`(剩餘者須列於下表);`git grep -nE "getENum|arrFilterByENum|isenum\(" -- src ':!src/App*.vue'`(已套站點);`git grep -nE "isNumber|parseFloat|parseInt|toNumber|toFinite|Number\(" -- src ':!src/App*.vue'`(其他轉型寫法).
+- 站點全集(已套;「無效時」欄為該站點之「未給」結果):
+
+| 站點 | 值 | 無效時 |
+|---|---|---|
+| `src/js/getSts.mjs` | 各列 `depth` | 該列不畫點 |
+| `src/js/getSts.mjs` | `depthStart`、`depthEnd`(深度範圍) | 不納入範圍;全部無效時沿用原哨值 |
+| `src/js/getSts.mjs` | 參數欄(決定是否出圖) | 該值不算;全部無效時不出圖 |
+| `src/js/getStParam.mjs`、`getStCmpFS.mjs` | `depth`、參數值、FS 值 | 深度:略過該點;值:`null` |
+| `src/js/setLegendLoc.mjs` | `chart.marginLeft/Right/Top/Bottom`(含連字號寫法) | 視為 0 |
+| `src/js/getLevelsAndValue.mjs` | `tv*` 門檻、`v` | 開放區間/不落級 |
+| `WPlot2d.vue` | `options.chart.width/height`、`height` | 寬 400;高取 `height`,再無則 400 |
+| `WSoilColumn.vue` | `depthMin/depthMax`、各層起訖深度 | 取資料極值;再無則 0/12 |
+| `WSoilColumnWithAnchors.vue` | 同上,另指標 `depth` | 指標無效者視為地表指標 |
+| `WSptLiqPlotDepth.vue` | `st.width/height/depthMin/depthMax`、`chart.width` | 視為未給(寬 400) |
+| `WSptLiqPlotDepths.vue` | `stGl.waterLevel/width/height`、`optionsPic.zoneTop/BottomHeight`、`spaceGeolayer`、`spacePlot`、`chart.width` | 水位 0、寬高不給、區高 0、間距 10/0、寬 400 |
+| `WSptLiqPlotDepthsWithGrades.vue` | `optionsPic.zoneTop/BottomHeight`、分級取用之列(深度)與值 | 預設(115/0);不落級,標題值空 |
+| `WSptLiqPlotDepthsWithGradesAndTools.vue` | `st.width/height`、`Geolayer` 之寬 | 用工具區之寬高 |
+| `WSptLiqAnalysis.vue` | `rows[0]` 之 `waterLevel`、`waterLevelUsual`、`waterLevelDesign` | 沿用前一值(預設 0) |
+
+- 刻意不套(盤點指令之剩餘命中與理由):
+
+| 站點 | 理由 |
+|---|---|
+| `WPlot2d.vue` 之 `isnum(v) && !isenum(v)` | 本身即判定:找出「像數字但非有效數字」之圖寬高,自 chart 選項移除(否則 Highcharts 自行轉型);`NaN`(`genHc` 於未給時以 `undefined - 54` 產生)與 `'50%'` 不動 |
+| `WSoilColumn.vue` `getTickValue` 之 `cdbl(v)` | `v` 為元件庫由層起訖深度算出之刻度值,非使用端輸入 |
+| `getCellText.mjs` 之 `isnum(v)` | 只決定是否以文字顯示原值,取位另以 `isenum`(R03) |
+| `cvNumCols.mjs` 之 `isnum`、`cdbl`、`Number(` | 其前已經 `isenum`/安全整數守衛(R04) |
+| `WSptLiqAnalysis.vue`、`setLegendLoc.mjs` 內註解掉之舊碼 | 非執行碼 |
+| `getStGeolayer.mjs` 傳給土柱元件之層 `depthStart/End` | 原樣傳(slot 與事件之承載資料);`WSegmentsVertical` 自行 `cdbl`,無效者畫在 0(刻意不濾:濾掉會改變 slot 之 `index` 與事件資料;主控裁定 2026-12-23) |
+| `WSoilColumn`、`WSoilColumnWithAnchors` 之 `width`、`height`、`paddingStyle` 等轉傳屬性,及 `tickDigits`、`ispint(valueDig)` | 使用端傳給元件庫之型別屬性,非本套件判斷之值 |
+
+- 已知限制:`WLevelGrade` 將 `value: null` 當 0(元件庫行為),值有效但低於全部門檻時仍沿用現行 `null`;值無效時本套件給 `NaN` 故不顯示箭頭.
+- 測試:`test/unit-numeric.test.mjs`(`getENum`、`getSts`、`getStParam`、`getStCmpFS`、`setLegendLoc`、`getLevelsAndValue`、`cvNumCols`、`getCellText` 之輸入值軸)、`test/e2e-numeric.test.mjs`(七元件之渲染案;GV1 缺深度、GV2 字串門檻之使用者可見案;E2E-109～114 以版面簽章比對「無效≡未給」「數字字串≡number」「有效值確被採用」,E2E-115 驗區塊 slot 取得之寬高).
+- 判準:已套=站點以 `getENum`/`arrFilterByENum` 判定;未套=`isnum`/`cdbl`/`isNumber` 直接判定上列之值.
 
 ## e2e 映射(角色:套件元件庫,真瀏覽器 + mocha,無 pixel baseline)
 
 - 測試檔:`test/e2e-liq-analysis.test.mjs`(14 案 + R06 之 10 案)、`test/unit-cvNumCols.test.mjs`(12 案)、`test/unit-getKeyStsSelects.test.mjs`(8 案);工具:`test/tools/e2eLib.mjs`(橋接 w-package-tools-e2e)、`test/tools/e2e-setup.mjs`(建置 UMD 到 `test/_tmp/liq-analysis/`、開頁、表格讀取與捲動原語);宿主頁 `test/pages/liq-analysis.html`(in-DOM 模板,prop 須用 kebab-case;`window.__nAna` 為元件 `analysisCore`〔舊版 `analysis`〕呼叫次數,由 `Vue.mixin` 於元件建立前包裝;`window.__updMethods`/`window.__syncMethods` 記錄 `update:sptMethodsSelects` 並可如 `.sync` 寫回 prop,該事件因 DOM 模板無法寫 camelCase 而以 `$on` 掛接);夾具 `test/fixtures/rowsLiq.mjs`;畫面判讀原語(`test/tools/e2e-setup.mjs`):`checkboxStates`〔WCheckbox 以圖示路徑判已勾〕、`checkboxLocator`、`plotNames`〔圖例文字 = 參數 key;值軸標題只是 FS/PL/Settlement(m) 通稱,不可用來辨識是哪個方法之圖〕、`plotCount`、`compState`.參數勾選區顯示文字與 sts key 不同者:`All-cmpFS` 顯示為 `Compare-FS`.
-- 建置:測 `src/` 之現況,`before` 以 `w-package-tools/src/rollupFiles.mjs` 建 `WGeoVue.vue` 到 `test/_tmp/liq-analysis/`(不覆寫版控之 `dist/`),`after` 刪除.環境變數 `E2E_SRC_COMPONENTS` 可改指另一份 components 資料夾(變異驗證/修前紅用).
-- 單檔執行:`node C:/opensrcOper/tools/quiet-run.mjs --lock --timeout 900 -- npx mocha test/e2e-liq-analysis.test.mjs --timeout 180000`(單元測試無需 `--lock`).
+- 元件數值判定之 e2e:`test/e2e-numeric.test.mjs`(15 案,E2E-101~115),宿主頁 `test/pages/components.html`(`window.__mount(tag, props, slots)` 掛任一元件,`slots` 所列之 scoped slot 渲染其寬高;props 屬 setup);共用原語 `openCompPage`、`chartsData`(`test/tools/e2e-setup.mjs`;頁面 http(s) 請求一律攔下並斷言 0 筆).
+- 改動範圍 → e2e 檔:
+
+| 改動範圍 | e2e 檔 |
+|---|---|
+| `WSptLiqAnalysis.vue`、`src/js/anaSptLiq.mjs`、`getCellText.mjs`、`cvNumCols.mjs`、`getKeyStsSelects.mjs`、`getIdig.mjs` | `e2e-liq-analysis.test.mjs` |
+| 其他元件 `.vue`、`src/js/getLevelsAndValue.mjs`、`getDef*.mjs` | `e2e-numeric.test.mjs` |
+| `src/js/getSts.mjs`、`getStParam.mjs`、`getStCmpFS.mjs`、`getStGeolayer.mjs`、`setLegendLoc.mjs`、`getENum.mjs`、`WGeoVue.vue`、`test/tools/*`、`test/pages/*`、相依版本 | 兩檔都跑 |
+
+- 建置:測 `src/` 之現況,`before` 以 `w-package-tools/src/rollupFiles.mjs` 建 `WGeoVue.vue` 到 `test/_tmp/<案名>/`(不覆寫版控之 `dist/`),`after` 刪除.環境變數 `E2E_SRC_COMPONENTS` 可改指另一份 components 資料夾(變異驗證/修前紅用).
+- 單檔執行:經主控之安靜執行器(`quiet-run.mjs --lock --timeout 900 --`)執行 `npx mocha test/<檔>.test.mjs --timeout 180000`(測試一律取鎖).
 - 不使用 pixel baseline 之理由:本次各項皆為文字/事件/DOM 語意可斷言之行為,且畫面含 Highcharts 繪圖與字型,無穩定視覺態需求;偏離登錄於此.
 - act 層級:輸入走真鍵盤(過濾列)、hover 與點擊走真滑鼠(表頭排序、下載鈕、儲存格 hover、方法與參數勾選框 `locator.click()`);換 rows、首次掛載資料(`addInitScript`)、使用端改 `sptMethodsSelects` prop 屬 setup(經宿主頁 `__vm`/`__initRows`/`__initMethods`,不屬 act).
 - 一次鎖內序列跑完整輪驗證:全庫並行時 `--lock` 佇列可達 8~10 條(2026-11-01 等了 39 分),把「單元 + 全 e2e + 修前紅 + 變異 + 全套」寫成單一腳本以 `nohup` detached 在一次鎖內跑完(背景指令有 10 分鐘上限,排鎖不可掛在工具呼叫上).

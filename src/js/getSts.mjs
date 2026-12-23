@@ -2,13 +2,12 @@ import get from 'lodash-es/get.js'
 import each from 'lodash-es/each.js'
 import map from 'lodash-es/map.js'
 import keys from 'lodash-es/keys.js'
-import isNumber from 'lodash-es/isNumber.js'
+import some from 'lodash-es/some.js'
 import pull from 'lodash-es/pull.js'
 import cloneDeep from 'lodash-es/cloneDeep.js'
-import isnum from 'wsemi/src/isnum.mjs'
 import isestr from 'wsemi/src/isestr.mjs'
-import cdbl from 'wsemi/src/cdbl.mjs'
 import haskey from 'wsemi/src/haskey.mjs'
+import getENum from './getENum.mjs'
 import getStGeolayer from './getStGeolayer.mjs'
 import getStCmpFS from './getStCmpFS.mjs'
 import getStParam from './getStParam.mjs'
@@ -69,28 +68,24 @@ function getSts(rows, kpCvKey, depthTitle, geolayerWidth, geolayerWaterLevel, op
     pull(ks, ...['depthStart', 'depthEnd', 'depth'])
     // console.log('ks', ks)
 
-    //depthMin, depthMax
+    //depths, 無效者為null, 該列之點不畫
+    let depths = map(rows, (v) => {
+        return getENum(get(v, 'depth'), null)
+    })
+    // console.log('depths', depths)
+
+    //depthMin, depthMax, 取自全部列之層界(缺取樣深度之列亦納入, 使參數圖與土柱圖之深度軸一致), depthStart與depthEnd各自判定
     let depthMin = 1e20
     let depthMax = -1e20
     each(rows, (v) => {
-        let ds = get(v, 'depthStart')
-        let de = get(v, 'depthEnd')
-        if (isnum(ds)) {
-            ds = cdbl(ds)
-            depthMin = Math.min(depthMin, ds)
-            depthMax = Math.max(depthMax, ds)
-        }
-        if (isnum(de)) {
-            de = cdbl(de)
-            depthMin = Math.min(depthMin, de)
-            depthMax = Math.max(depthMax, de)
-        }
+        each(['depthStart', 'depthEnd'], (kd) => {
+            let d = getENum(get(v, kd), null)
+            if (d !== null) {
+                depthMin = Math.min(depthMin, d)
+                depthMax = Math.max(depthMax, d)
+            }
+        })
     })
-
-    //depths
-    let depths = map(rows, 'depth')
-    depths = map(depths, cdbl)
-    // console.log('depths', depths)
 
     //sts
     let sts = []
@@ -135,26 +130,13 @@ function getSts(rows, kpCvKey, depthTitle, geolayerWidth, geolayerWaterLevel, op
                 valueTitle = k
             }
 
-            //params
+            //params, 原值由getStParam判定與轉值
             let params = map(rows, k)
-            params = map(params, (p) => {
-                if (isnum(p)) {
-                    p = cdbl(p)
-                }
-                else {
-                    p = null //非數字則使用null, 使highcharts能略過繪圖點
-                }
-                return p
-            })
             // console.log(k, 'params', params)
 
-            //check
-            let b = false
-            each(params, (p) => {
-                if (isNumber(p)) {
-                    b = true
-                    return false //跳出
-                }
+            //check, 深度有效之列內至少一個有效值才出圖
+            let b = some(params, (p, kp) => {
+                return depths[kp] !== null && getENum(p, null) !== null
             })
             if (!b) {
                 return true //跳出換下一個

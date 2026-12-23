@@ -1,7 +1,6 @@
 import get from 'lodash-es/get.js'
 import each from 'lodash-es/each.js'
-import isnum from 'wsemi/src/isnum.mjs'
-import cdbl from 'wsemi/src/cdbl.mjs'
+import getENum from './getENum.mjs'
 
 
 function getStParam(key, valueTitle, depthTitle, depthMin, depthMax, depths, params, opt = {}) {
@@ -16,17 +15,17 @@ function getStParam(key, valueTitle, depthTitle, depthMin, depthMax, depths, par
     let data = []
     each(depths, (depth, k) => {
 
-        //v
-        let v = get(params, k, null)
-        if (isnum(v)) {
-            v = cdbl(v)
-        }
-        else {
-            v = null //非數字則使用null, 使highcharts能略過繪圖點
+        //dp, 缺深度或深度無效之列不畫點(不以0代之)
+        let dp = getENum(depth, null)
+        if (dp === null) {
+            return true //跳出換下一個
         }
 
+        //v, 非有效數字則使用null, 使highcharts能略過繪圖點
+        let v = getENum(get(params, k, null), null)
+
         //d
-        let d = [depth, v]
+        let d = [dp, v]
 
         //push
         data.push(d)

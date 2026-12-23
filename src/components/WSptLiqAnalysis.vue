@@ -149,8 +149,6 @@ import each from 'lodash-es/each.js'
 import map from 'lodash-es/map.js'
 import size from 'lodash-es/size.js'
 import cloneDeep from 'lodash-es/cloneDeep.js'
-import isnum from 'wsemi/src/isnum.mjs'
-import cdbl from 'wsemi/src/cdbl.mjs'
 import cstr from 'wsemi/src/cstr.mjs'
 import haskey from 'wsemi/src/haskey.mjs'
 import WIcon from 'w-component-vue/src/components/WIcon.vue'
@@ -162,6 +160,7 @@ import getCellText from '../js/getCellText.mjs'
 import getIdig from '../js/getIdig.mjs'
 import getKeyStsSelects from '../js/getKeyStsSelects.mjs'
 import anaSptLiq, { isLongTextKey } from '../js/anaSptLiq.mjs'
+import getENum from '../js/getENum.mjs'
 
 
 /**
@@ -609,22 +608,12 @@ export default {
             })
             // console.log('rowsIn(kpTransRowKey)', cloneDeep(rowsIn))
 
-            //waterLevel
+            //waterLevel, 依序以waterLevel、waterLevelUsual、waterLevelDesign之有效值覆蓋
             let waterLevel = 0
             if (true) {
-                let wl
-                wl = get(rowsIn, '0.waterLevel', '')
-                if (isnum(wl)) {
-                    waterLevel = cdbl(wl)
-                }
-                wl = get(rowsIn, '0.waterLevelUsual', '')
-                if (isnum(wl)) {
-                    waterLevel = cdbl(wl)
-                }
-                wl = get(rowsIn, '0.waterLevelDesign', '')
-                if (isnum(wl)) {
-                    waterLevel = cdbl(wl)
-                }
+                each(['waterLevel', 'waterLevelUsual', 'waterLevelDesign'], (k) => {
+                    waterLevel = getENum(get(rowsIn, `0.${k}`), waterLevel)
+                })
             }
 
             // //add params

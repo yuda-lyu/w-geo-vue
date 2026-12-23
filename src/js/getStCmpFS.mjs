@@ -2,8 +2,7 @@ import get from 'lodash-es/get.js'
 import each from 'lodash-es/each.js'
 import keys from 'lodash-es/keys.js'
 import filter from 'lodash-es/filter.js'
-import isnum from 'wsemi/src/isnum.mjs'
-import cdbl from 'wsemi/src/cdbl.mjs'
+import getENum from './getENum.mjs'
 
 
 function getStCmpFS(rows, depthTitle, depthMin, depthMax, depths) {
@@ -25,20 +24,20 @@ function getStCmpFS(rows, depthTitle, depthMin, depthMax, depths) {
         let data = []
         each(depths, (depth, k) => {
 
+            //dp, 缺深度或深度無效之列不畫點(不以0代之)
+            let dp = getENum(depth, null)
+            if (dp === null) {
+                return true //跳出換下一個
+            }
+
             //row
             let row = get(rows, k, null)
 
-            //v
-            let v = get(row, key, null)
-            if (isnum(v)) {
-                v = cdbl(v)
-            }
-            else {
-                v = null //非數字則使用null, 使highcharts能略過繪圖點
-            }
+            //v, 非有效數字則使用null, 使highcharts能略過繪圖點
+            let v = getENum(get(row, key, null), null)
 
             //d
-            let d = [depth, v]
+            let d = [dp, v]
 
             //push
             data.push(d)
