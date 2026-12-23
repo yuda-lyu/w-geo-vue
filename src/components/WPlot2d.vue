@@ -14,7 +14,6 @@
 <script>
 import get from 'lodash-es/get.js'
 import omit from 'lodash-es/omit.js'
-import filter from 'lodash-es/filter.js'
 import isnum from 'wsemi/src/isnum.mjs'
 import isenum from 'wsemi/src/isenum.mjs'
 import WHighchartsVue from 'w-highcharts-vue/src/components/WHighchartsVue.vue'
@@ -25,12 +24,12 @@ import getENum from '../js/getENum.mjs'
  * 由Highcharts設定物件繪製2D圖，繪圖寬度取用設定物件內之chart.width，若非有效數字則使用400；繪圖高度優先取用設定物件內之chart.height，若非有效數字則取用組件height
  *
  * @vue-prop {Object} [options={}] 輸入Highcharts繪圖設定物件，需有內容才會渲染繪圖，預設{}
- * @vue-prop {Number} [options.chart.width] 輸入繪圖寬度數字，單位px，非有效數字時使用400，預設無
- * @vue-prop {Number} [options.chart.height] 輸入繪圖高度數字，單位px，優先於組件height，預設無
+ * @vue-prop {Number} [options.chart.width] 輸入繪圖寬度數字，單位px，亦可給數字字串，非有效數字(如'0x10'、'50%'、'500px'、NaN、Infinity)時圖與外框皆使用400，不收百分比，預設無
+ * @vue-prop {Number} [options.chart.height] 輸入繪圖高度數字，單位px，優先於組件height，亦可給數字字串，非有效數字時外框使用組件height，其中'50%'等百分比(只適用於height)仍傳給Highcharts由其依圖寬換算圖高，預設無
  * @vue-prop {Number} [height=400] 輸入繪圖高度數字，單位px，當options.chart.height為有效數字時則不使用，預設400
  * @vue-computed {Number} widthInp 回傳實際使用之繪圖寬度數字
  * @vue-computed {Number} heightInp 回傳實際使用之繪圖高度數字
- * @vue-computed {Object} optionsEff 回傳實際傳給Highcharts之設定物件，chart.width或chart.height原視為數值而非有效數字者(如'0x10'、Infinity)予以移除，其餘與options相同
+ * @vue-computed {Object} optionsEff 回傳實際傳給Highcharts之設定物件，chart.width給了而非有效數字者，與chart.height像數字而非有效數字者(如'0x10'、Infinity)予以移除，其餘與options相同
  */
 export default {
     components: {
@@ -78,14 +77,20 @@ export default {
             return h
         },
 
-        //optionsEff, 寬高原視為數值而今非有效數字者(如'0x10'、Infinity)自傳給Highcharts之設定移除, 使其沿用容器尺寸(即未給之結果), 其餘原樣傳遞(含'50%'等Highcharts之寫法)
+        //optionsEff, 圖寬給了而非有效數字者, 與圖高像數字而非有效數字者(如'0x10'、Infinity), 自傳給Highcharts之設定移除, 否則Highcharts會自行轉型而與外框尺寸不符; 其餘原樣傳遞
+        //圖高保留'50%'等寫法, 由Highcharts依圖寬換算; 百分比只適用於height, Highcharts之width不收百分比(會算成NaN)
         optionsEff: function() {
             let vo = this
             let chart = get(vo, 'options.chart')
-            let ks = filter(['width', 'height'], (k) => {
-                let v = get(chart, k)
-                return isnum(v) && !isenum(v)
-            })
+            let w = get(chart, 'width')
+            let h = get(chart, 'height')
+            let ks = []
+            if (w !== undefined && !isenum(w)) {
+                ks.push('width')
+            }
+            if (isnum(h) && !isenum(h)) {
+                ks.push('height')
+            }
             if (ks.length === 0) {
                 return vo.options
             }

@@ -184,6 +184,11 @@ function genOpt(st = {}, optionsPic = {}) {
     depthMin = getENum(depthMin, undefined)
     depthMax = getENum(depthMax, undefined)
 
+    //plotType, 未給或非有效字串者取預設
+    if (!isestr(plotType)) {
+        plotType = 'line+marker'
+    }
+
     //oneLine
     let oneLine = true
     if (true) {

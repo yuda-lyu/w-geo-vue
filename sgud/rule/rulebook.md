@@ -34,11 +34,12 @@
 
 ### R03 儲存格依 kpDig 取位;-err/-stateFS 欄提示
 
-- 規則:`cell-render` slot 對 `kpDig` 自有鍵所列欄位,值為**有效數字**(`isenum`:有限數字,或去頭尾空白後為十進位寫法之數字字串)時以 `dig(v, idig)` 取位;其餘值原樣(空/null 為空字串,物件字串化),與 w-aggrid-vue 預設 `cvCellText` 同文.十六進位/八進位/二進位字樣(`'0x10'`)、`Infinity`、溢位科學記號(`'1e400'`)不屬有效數字(使用者 2026-10-31 裁定,wsemi 1.9.36 起 `dig` 對其回傳空字串),**不取位、照原樣當文字顯示,不得顯示為空字串**(判斷在 `getCellText` 內以 `isenum` 為之,不依賴 `dig` 之回傳).`-err`、`-stateFS` 欄之值先 `escapeHTML`,以 `v-html` 呈現(顯示字元與修前一致),`cell-tooltip` 對此二類欄回傳同值.
-- 單一擁有者:取位與文字化之函數 `src/js/getCellText.mjs`(slot 與 R04 之顯示不變檢查共用,不得各寫一份);取 kpDig 位數之 `src/js/getIdig.mjs`(只取自有鍵,不取 constructor 等繼承成員);-err/-stateFS 判準 `isLongTextKey`(`src/js/anaSptLiq.mjs`,escape 與提示共用).
+- 規則:`cell-render` slot 對 `kpDig` 自有鍵所列欄位,值為**有效數字**(`isenum`:有限數字,或去頭尾空白後為十進位寫法之數字字串)時以 `dig(v, idig)` 取位;其餘值原樣(null、undefined 為空字串;字串與數字原樣;`NaN` 為 `'NaN'`,不得為 JSON 之 `'null'`;物件、陣列、布林為 JSON 字串;無法轉為 JSON 字串者〔循環參照而拋錯;函數、Symbol、toJSON 回 undefined 者得 undefined〕為空字串),**回傳值恆為字串**,與 w-aggrid-vue 預設 `cvCellText` 同一寫法,改一處須同改另一處.十六進位/八進位/二進位字樣(`'0x10'`)、`Infinity`、溢位科學記號(`'1e400'`)不屬有效數字(使用者 2026-10-31 裁定,wsemi 1.9.36 起 `dig` 對其回傳空字串),**不取位、照原樣當文字顯示,不得顯示為空字串**(判斷在 `getCellText` 內以 `isenum` 為之,不依賴 `dig` 之回傳).`-err`、`-stateFS` 欄之值先 `escapeHTML`(`&`、`<`、`>` 依序轉為 `&amp;`、`&lt;`、`&gt;`;`&` 須最先轉,否則會把後兩者轉出之實體再轉一次),以 `v-html` 呈現,**顯示字元與原文相同**,`cell-tooltip` 對此二類欄回傳同值.全流程只於 `anaSptLiq` 轉換一次:其後之 `cvNumCols`、`getSts`、`getCellText` 皆不得再轉.
+- 單一擁有者:實體轉換 `src/js/anaSptLiq.mjs` 之 `escapeHTML`;取位與文字化之函數 `src/js/getCellText.mjs`(slot 與 R04 之顯示不變檢查共用,不得各寫一份);取 kpDig 位數之 `src/js/getIdig.mjs`(只取自有鍵,不取 constructor 等繼承成員);-err/-stateFS 判準 `isLongTextKey`(`src/js/anaSptLiq.mjs`,escape 與提示共用).
 - 逐欄控制:`cell-tooltip` 以 `hasCellTooltip(props.key)`(即 `isLongTextKey`)為 `v-if`,只對 -err/-stateFS 欄回傳內容.
-- 已知限制:-err/-stateFS 欄之資料為 HTML 實體字串(修前即如此,影響匯出值與 `rows` 插槽),故該欄之文字過濾比對的是實體後之字串(輸入 `&lt;` 可比對 `<`;不含角括號之片段如 `PI[14]` 可直接比對).改為存原文再於呈現層編碼會連動改變匯出值與 `rows` 插槽,屬另案,留使用者裁示.
-- 測試:R03 三案(depth 取位;-stateFS 提示含 `<`、`>` 原字元且 depthStart 欄無提示;-err 提示);R03/R04 全欄顯示文字案(對照獨立期望,涵蓋所有欄).
+- 盤點:`git grep -nE "escapeHTML|&(amp|lt|gt);" -- src/js src/components`(轉換恰一處);`git grep -n "getCellText(" -- src`.
+- 已知限制:-err/-stateFS 欄之資料為 HTML 實體字串(影響匯出值與 `rows` 插槽),故該欄之文字過濾比對的是實體後之字串(輸入 `&lt;` 可比對 `<`,輸入 `&amp;` 可比對 `&`;不含此三字元之片段如 `PI[14]` 可直接比對).無效日期(`new Date(NaN)`)之 toJSON 回傳 null,仍顯示 `'null'`.改為存原文再於呈現層編碼會連動改變匯出值與 `rows` 插槽,屬另案,留使用者裁示.
+- 測試:R03 三案(depth 取位;-stateFS 提示含 `<`、`>` 原字元且 depthStart 欄無提示;-err 提示);R03/R04 全欄顯示文字案(對照獨立期望,涵蓋所有欄);`test/unit-cvNumCols.test.mjs` 之三案(無法轉為 JSON 字串者為空字串;`NaN` 照原樣顯示;-err/-stateFS 欄含 `&`、`<`、`>` 及既有實體字樣時恰轉一次,解碼後等於原文,其他欄不轉).
 
 ### R04 表格數值欄須以數值傳入,文字欄逐欄指定文字過濾器
 
@@ -48,7 +49,7 @@
 - 行為變化:轉為數值之欄,匯出檔中該欄為數值儲存格(數值相等,顯示不變);有 kpDig 之欄之尾零字面(如 `0.0750`)於匯出檔變為數值 `0.075`(顯示仍由 kpDig 取位為 `0.07500`).排序不變:w-aggrid-vue 之 'auto' 排序對數值字串本即為數值比較(2026-10-20 實測:拿掉轉型,點表頭排序之結果仍為數值大小),故轉型不改變排序語意(排序案為守門用,非轉型敏感).
 - 已知限制:數值過濾比對的是儲存格原值,非畫面取位值(depth 為 15.274999999999999、畫面顯示 15.275 時,輸入 15.275 得 0 列);此為 ag-grid 過濾讀原值之既有特性,對原本即為數值之欄(如 depth)修前亦同,若改為轉型時取位會改變匯出值,不採.
 - 盤點:`rg -n "kpHeadFilterType" src`;e2e 於過濾列輸入驗證.
-- 測試:R04 e2e 五案(depthStart 文字 "9.5" 過濾得 1 列且 WC 17.00 等值;文字欄過濾;排序;匯出值);`test/unit-cvNumCols.test.mjs` 十二案(值型別軸、保留名稱、輸入不變、getCellText、anaSptLiq、有 kpDig 之 `0x10`/`0X1F`/`0b11`/`0o7` 維持文字且顯示原樣、`Infinity`/`-Infinity`/`1e400` 不取位顯示原樣).
+- 測試:R04 e2e 五案(depthStart 文字 "9.5" 過濾得 1 列且 WC 17.00 等值;文字欄過濾;排序;匯出值);`test/unit-cvNumCols.test.mjs` 十五案中之十二案(值型別軸、保留名稱、輸入不變、getCellText、anaSptLiq、有 kpDig 之 `0x10`/`0X1F`/`0b11`/`0o7` 維持文字且顯示原樣、`Infinity`/`-Infinity`/`1e400` 不取位顯示原樣).
 - 站點盤查(2026-11-01,`rg -n "dig\(" src`;wsemi 1.9.36 起 `dig` 對非有效數字回傳空字串,故逐站確認輸入):`src/js/getCellText.mjs`(輸入為任意儲存格值,可為十六進位字串/Infinity → 已改 `isenum` 判斷);`src/components/WSoilColumn.vue:262-266`(`n = cdbl(v)` 後才 `dig`,`cdbl` = `isnum` 否則 0,否則 lodash `toFinite`:`'0x10'`→16、`Infinity`/`'1e400'`→±1.7976931348623157e308,恆為有限數 → 不需改;實測 2026-11-01:`dig(cdbl('0x10'),1)`='16.0'、`dig(cdbl('abc'),1)`='0.0';輸入為 Infinity 時被夾為 ±1.797e308,`dig` 得 `'NaN'`——新舊 wsemi 相同、非空字串,屬輸入已不合理之深度,不在本次連動);`src/components/WSptLiqPlotDepthsWithGrades.vue:303,335`(`value = cdbl(value)` 後才 `dig`,同上恆為有限數 → 不需改);`src/js/getDefAxis.mjs:50`(`this.value` 為 Highcharts 線性軸刻度:刻度僅在 `isNumber(min)&&isNumber(max)` 時產生〔`node_modules/highcharts/es-modules/Core/Axis/Axis.js:1603`〕,`isNumber` 排除 ±Infinity/NaN〔`Core/Utilities.js:370-372`〕→ 恆為有限數,不需改).新增 `dig` 站點時須先確認輸入恆為有限數,或先以 `isenum` 判斷.
 
 ### R05 analysis 例外須攔截,元件內顯示並發 error 事件
@@ -97,11 +98,12 @@
 | `WSptLiqPlotDepthsWithGradesAndTools.vue` | `st.width/height`、`Geolayer` 之寬 | 用工具區之寬高 |
 | `WSptLiqAnalysis.vue` | `rows[0]` 之 `waterLevel`、`waterLevelUsual`、`waterLevelDesign` | 沿用前一值(預設 0) |
 
+- `WPlot2d.vue` 傳給 Highcharts 之圖寬(晚於 1.1.103,破壞性):`options.chart.width` 給了而非有效數字者(`w !== undefined && !isenum(w)`,含 `genHc` 於未給寬時以 `undefined - 54` 產生之 `NaN`)一律自 chart 選項移除,圖寬與外框同為 400;原只移除 `'0x10'`、`Infinity` 一類,`'50%'`、`'500px'` 由 Highcharts 算成 `NaN`、`true` 為 1.百分比只適用於 `height`.不得改動使用端給予之物件.
 - 刻意不套(盤點指令之剩餘命中與理由):
 
 | 站點 | 理由 |
 |---|---|
-| `WPlot2d.vue` 之 `isnum(v) && !isenum(v)` | 本身即判定:找出「像數字但非有效數字」之圖寬高,自 chart 選項移除(否則 Highcharts 自行轉型);`NaN`(`genHc` 於未給時以 `undefined - 54` 產生)與 `'50%'` 不動 |
+| `WPlot2d.vue` 之 `isnum(h) && !isenum(h)` | 本身即判定:找出「像數字但非有效數字」之圖高,自 chart 選項移除(否則 Highcharts 自行轉型);`NaN` 與 `'50%'` 等不動,百分比由 Highcharts 依圖寬換算 |
 | `WSoilColumn.vue` `getTickValue` 之 `cdbl(v)` | `v` 為元件庫由層起訖深度算出之刻度值,非使用端輸入 |
 | `getCellText.mjs` 之 `isnum(v)` | 只決定是否以文字顯示原值,取位另以 `isenum`(R03) |
 | `cvNumCols.mjs` 之 `isnum`、`cdbl`、`Number(` | 其前已經 `isenum`/安全整數守衛(R04) |
@@ -110,12 +112,12 @@
 | `WSoilColumn`、`WSoilColumnWithAnchors` 之 `width`、`height`、`paddingStyle` 等轉傳屬性,及 `tickDigits`、`ispint(valueDig)` | 使用端傳給元件庫之型別屬性,非本套件判斷之值 |
 
 - 已知限制:`WLevelGrade` 將 `value: null` 當 0(元件庫行為),值有效但低於全部門檻時仍沿用現行 `null`;值無效時本套件給 `NaN` 故不顯示箭頭.
-- 測試:`test/unit-numeric.test.mjs`(`getENum`、`getSts`、`getStParam`、`getStCmpFS`、`setLegendLoc`、`getLevelsAndValue`、`cvNumCols`、`getCellText` 之輸入值軸)、`test/e2e-numeric.test.mjs`(七元件之渲染案;GV1 缺深度、GV2 字串門檻之使用者可見案;E2E-109～114 以版面簽章比對「無效≡未給」「數字字串≡number」「有效值確被採用」,E2E-115 驗區塊 slot 取得之寬高).
+- 測試:`test/unit-numeric.test.mjs`(`getENum`、`getSts`、`getStParam`、`getStCmpFS`、`setLegendLoc`、`getLevelsAndValue`、`cvNumCols`、`getCellText` 之輸入值軸;`WPlot2d` 傳給 Highcharts 之圖寬高四案,以 `test/tools/loadVue.mjs` 將 `.vue` 編為 ESM 於 node 執行,其他套件之 `.vue` 以替身取代)、`test/e2e-numeric.test.mjs`(七元件之渲染案;GV1 缺深度、GV2 字串門檻之使用者可見案;E2E-109～114 以版面簽章比對「無效≡未給」「數字字串≡number」「有效值確被採用」,E2E-115 驗區塊 slot 取得之寬高).
 - 判準:已套=站點以 `getENum`/`arrFilterByENum` 判定;未套=`isnum`/`cdbl`/`isNumber` 直接判定上列之值.
 
 ## e2e 映射(角色:套件元件庫,真瀏覽器 + mocha,無 pixel baseline)
 
-- 測試檔:`test/e2e-liq-analysis.test.mjs`(14 案 + R06 之 10 案)、`test/unit-cvNumCols.test.mjs`(12 案)、`test/unit-getKeyStsSelects.test.mjs`(8 案);工具:`test/tools/e2eLib.mjs`(橋接 w-package-tools-e2e)、`test/tools/e2e-setup.mjs`(建置 UMD 到 `test/_tmp/liq-analysis/`、開頁、表格讀取與捲動原語);宿主頁 `test/pages/liq-analysis.html`(in-DOM 模板,prop 須用 kebab-case;`window.__nAna` 為元件 `analysisCore`〔舊版 `analysis`〕呼叫次數,由 `Vue.mixin` 於元件建立前包裝;`window.__updMethods`/`window.__syncMethods` 記錄 `update:sptMethodsSelects` 並可如 `.sync` 寫回 prop,該事件因 DOM 模板無法寫 camelCase 而以 `$on` 掛接);夾具 `test/fixtures/rowsLiq.mjs`;畫面判讀原語(`test/tools/e2e-setup.mjs`):`checkboxStates`〔WCheckbox 以圖示路徑判已勾〕、`checkboxLocator`、`plotNames`〔圖例文字 = 參數 key;值軸標題只是 FS/PL/Settlement(m) 通稱,不可用來辨識是哪個方法之圖〕、`plotCount`、`compState`.參數勾選區顯示文字與 sts key 不同者:`All-cmpFS` 顯示為 `Compare-FS`.
+- 測試檔:`test/e2e-liq-analysis.test.mjs`(14 案 + R06 之 10 案)、`test/unit-cvNumCols.test.mjs`(15 案)、`test/unit-getKeyStsSelects.test.mjs`(8 案);工具:`test/tools/e2eLib.mjs`(橋接 w-package-tools-e2e)、`test/tools/e2e-setup.mjs`(建置 UMD 到 `test/_tmp/liq-analysis/`、開頁、表格讀取與捲動原語);宿主頁 `test/pages/liq-analysis.html`(in-DOM 模板,prop 須用 kebab-case;`window.__nAna` 為元件 `analysisCore`〔舊版 `analysis`〕呼叫次數,由 `Vue.mixin` 於元件建立前包裝;`window.__updMethods`/`window.__syncMethods` 記錄 `update:sptMethodsSelects` 並可如 `.sync` 寫回 prop,該事件因 DOM 模板無法寫 camelCase 而以 `$on` 掛接);夾具 `test/fixtures/rowsLiq.mjs`;畫面判讀原語(`test/tools/e2e-setup.mjs`):`checkboxStates`〔WCheckbox 以圖示路徑判已勾〕、`checkboxLocator`、`plotNames`〔圖例文字 = 參數 key;值軸標題只是 FS/PL/Settlement(m) 通稱,不可用來辨識是哪個方法之圖〕、`plotCount`、`compState`.參數勾選區顯示文字與 sts key 不同者:`All-cmpFS` 顯示為 `Compare-FS`.
 - 元件數值判定之 e2e:`test/e2e-numeric.test.mjs`(15 案,E2E-101~115),宿主頁 `test/pages/components.html`(`window.__mount(tag, props, slots)` 掛任一元件,`slots` 所列之 scoped slot 渲染其寬高;props 屬 setup);共用原語 `openCompPage`、`chartsData`(`test/tools/e2e-setup.mjs`;頁面 http(s) 請求一律攔下並斷言 0 筆).
 - 改動範圍 → e2e 檔:
 

@@ -1,6 +1,6 @@
 {
   "name": "w-geo-vue",
-  "version": "1.1.103",
+  "version": "1.1.104",
   "description": "大地工程繪圖與液化分析之vue2元件套件",
   "main": "dist/w-geo-vue.umd.js",
   "dependencies": {

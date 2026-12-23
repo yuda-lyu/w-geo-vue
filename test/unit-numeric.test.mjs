@@ -1,7 +1,9 @@
 //數值判定之單元測試(純函數, 不起瀏覽器): 規格為 sgud/rule/rulebook.md R07
 //「有效數字」=有限數字, 或去頭尾空白後為十進位寫法之數字字串, 通過者轉為number後使用; 無效者沿用各站點「未給」之結果; 缺深度之列不畫點
 import assert from 'assert'
+import Vue from 'vue'
 import cdbl from 'wsemi/src/cdbl.mjs'
+import loadVue from './tools/loadVue.mjs'
 import getENum from '../src/js/getENum.mjs'
 import getSts from '../src/js/getSts.mjs'
 import getStParam from '../src/js/getStParam.mjs'
@@ -315,6 +317,115 @@ describe('unit-numeric', function() {
             let grade = { n: 1, tv0: 0, tv1: 5, tv2: 10 }
             assert.strictEqual(getLevelsAndValue(grade, 5).value, 7.5)
             assert.strictEqual(getLevelsAndValue(grade, 10).value, null)
+        })
+
+    })
+
+    describe('WPlot2d(傳給Highcharts之圖寬高)', function() {
+
+        let WPlot2d = null
+        let WSptLiqPlotDepth = null
+
+        before(async function() {
+            WPlot2d = await loadVue('WPlot2d')
+            WSptLiqPlotDepth = await loadVue('WSptLiqPlotDepth')
+        })
+
+        //mk, 以真Vue建立元件實例(不掛載), 回傳實例與其vnode
+        const mk = (cmp, propsData) => {
+            let vm = new (Vue.extend(cmp))({ propsData })
+            return { vm, vn: vm._render() }
+        }
+
+        //findOne, 走訪vnode取唯一之指定子元件
+        const findOne = (vn, tagName) => {
+            let rs = []
+            let run = (v) => {
+                if (v.componentOptions && v.componentOptions.tag === tagName) {
+                    rs.push(v)
+                }
+                for (let c of v.children || []) {
+                    run(c)
+                }
+            }
+            run(vn)
+            assert.strictEqual(rs.length, 1, tagName)
+            return rs[0]
+        }
+
+        //getHc, 給WPlot2d設定物件, 回傳外框寬高與傳給Highcharts之設定物件
+        const getHc = (options, height) => {
+            let { vm, vn } = mk(WPlot2d, { options, height })
+            return { box: [vm.widthInp, vm.heightInp], r: findOne(vn, 'WHighchartsVue').data.attrs.options }
+        }
+
+        //WIDTH_BAD, 給了而非有效數字之寬: 除INVALID外另含Highcharts會算成NaN、1或其他尺寸者
+        const WIDTH_BAD = [...INVALID.filter((v) => v !== undefined), '50%', 'abc', '500px', '  ', true, false, [70], {}]
+
+        it('chart.width給了而非有效數字者移除, 外框取400', function() {
+            for (let v of WIDTH_BAD) {
+                let options = { chart: { type: 'column', width: v, height: 300 }, series: [] }
+                let { box, r } = getHc(options, 320)
+                assert.deepStrictEqual(r, { chart: { type: 'column', height: 300 }, series: [] }, tag(v))
+                assert.deepStrictEqual(box, [400, 300], tag(v))
+                assert.ok(Object.is(options.chart.width, v), `不得改動使用端給予之物件 ${tag(v)}`)
+            }
+        })
+
+        it('chart.width為有效數字或未給者, 設定物件原樣傳遞', function() {
+            for (let [v, n] of VALID) {
+                let options = { chart: { width: v } }
+                let { box, r } = getHc(options, 320)
+                assert.ok(r === options, tag(v))
+                assert.deepStrictEqual(box, [n, 320], tag(v))
+            }
+            for (let options of [{}, { chart: {} }, { chart: { width: undefined } }, { chart: null }]) {
+                let { box, r } = getHc(options, 320)
+                assert.ok(r === options)
+                assert.deepStrictEqual(box, [400, 320])
+            }
+        })
+
+        it('chart.height只移除像數字而非有效數字者, 百分比等其餘寫法原樣傳遞', function() {
+            for (let v of ['0x10', '1e400', 'Infinity', Infinity, -Infinity]) {
+                let { box, r } = getHc({ chart: { width: 500, height: v } }, 320)
+                assert.deepStrictEqual(r, { chart: { width: 500 } }, tag(v))
+                assert.deepStrictEqual(box, [500, 320], tag(v))
+            }
+            for (let v of ['50%', '300px', 'NP', '-', '', null, undefined, NaN]) {
+                let options = { chart: { width: 500, height: v } }
+                let { box, r } = getHc(options, 320)
+                assert.ok(r === options, tag(v))
+                assert.deepStrictEqual(box, [500, 320], tag(v))
+            }
+            assert.deepStrictEqual(getHc({ chart: { width: '50%', height: '50%' } }, 320), { box: [400, 320], r: { chart: { height: '50%' } } }, '百分比只適用於height')
+        })
+
+        it('WSptLiqPlotDepth未給寬(無深度軸標題者算出NaN)時, 傳給Highcharts之設定不含寬', function() {
+            let st = { key: 'N60', valueTitle: 'N60', depthTitle: '', depthMin: 0, depthMax: 10, height: 300, plotType: 'line+marker', item: { name: 'N60', data: [[1, 10], [5, 30]] } }
+            let getOptions = (o) => findOne(mk(WSptLiqPlotDepth, { st: { ...st, ...o } }).vn, 'WPlot2d').componentOptions.propsData.options
+            let options = getOptions({})
+            assert.ok(Number.isNaN(options.chart.width), '前提: 未給寬時算出NaN')
+            let { box, r } = getHc(options, 320)
+            assert.deepStrictEqual(box, [400, 300])
+            assert.ok(!('width' in r.chart))
+            assert.strictEqual(r.chart.height, 300)
+            assert.ok(r.series === options.series)
+            //有給寬者照用
+            let given = getOptions({ width: 500 })
+            assert.ok(getHc(given, 320).r === given)
+            assert.ok(given.chart.width > 0)
+        })
+
+        it('WSptLiqPlotDepth未給plotType或非有效字串者, 與給line+marker相同', function() {
+            let st = { key: 'N60', valueTitle: 'N60', depthTitle: '', depthMin: 0, depthMax: 10, width: 500, height: 300, item: { name: 'N60', data: [[1, 10], [5, 30]] } }
+            let getSeries = (o) => findOne(mk(WSptLiqPlotDepth, { st: { ...st, ...o } }).vn, 'WPlot2d').componentOptions.propsData.options.series
+            let exp = JSON.stringify(getSeries({ plotType: 'line+marker' }))
+            assert.notStrictEqual(exp, JSON.stringify(getSeries({ plotType: 'marker' })), '前提: 不同繪圖型態之輸出不同')
+            assert.strictEqual(JSON.stringify(getSeries({})), exp)
+            for (let v of [undefined, null, '', 1, true, {}, []]) {
+                assert.strictEqual(JSON.stringify(getSeries({ plotType: v })), exp, tag(v))
+            }
         })
 
     })

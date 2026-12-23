@@ -188,6 +188,40 @@ describe('unit-cvNumCols', function() {
         assert.strictEqual(getCellText(null, 1), '')
     })
 
+    //R03: 回傳值恆為字串; JSON.stringify 得 undefined 者(函數、Symbol、toJSON 回傳 undefined 或函數)同循環參照退為空字串, 有無 idig 皆然
+    it('getCellText 無法轉為JSON字串者為空字串, 回傳值恆為字串', function() {
+        let cases = [
+            ['function', () => {}],
+            ['class', class {}],
+            ['symbol', Symbol('q')],
+            ['toJSON undefined', { toJSON: () => undefined }],
+            ['toJSON function', { toJSON: () => () => {} }],
+        ]
+        cases.forEach(([name, v]) => {
+            assert.strictEqual(getCellText(v), '', name)
+            assert.strictEqual(getCellText(v, 2), '', `${name} idig=2`)
+        })
+        //對照: 可轉為 JSON 字串者不受影響
+        assert.strictEqual(getCellText(true), 'true')
+        assert.strictEqual(getCellText(false, 1), 'false')
+        assert.strictEqual(getCellText({ toJSON: () => 'x' }), '"x"')
+        assert.strictEqual(getCellText({ a: () => {} }), '{}')
+        assert.strictEqual(getCellText([undefined]), '[null]')
+    })
+
+    //R03: NaN 不屬有效數字, 照原樣當文字顯示(同 Infinity), 不得為 JSON 之 'null'; 有無 idig 皆然; 與文字 'NaN'、'null' 之顯示無涉
+    it('getCellText 對NaN照原樣顯示, 不為null', function() {
+        assert.strictEqual(getCellText(NaN), 'NaN')
+        assert.strictEqual(getCellText(NaN, 2), 'NaN')
+        assert.strictEqual(getCellText(NaN, 0), 'NaN')
+        assert.strictEqual(getCellText('NaN', 2), 'NaN')
+        assert.strictEqual(getCellText('null'), 'null')
+        //NaN 欄之判型不變: 值原樣並使用 text
+        let r = one([NaN, 1], { x: 1 })
+        assert.strictEqual(r.type, 'text')
+        assert.ok(Number.isNaN(r.vals[0]))
+    })
+
     //anaSptLiq(元件之分析入口): 表格拿轉型後之列; 繪圖狀態與分析結果列(rows, 供 zone-top 插槽)維持轉型前之原值
     //(getSts 以 isestr 判斷 legendCode 等字串欄, 若吃轉型後之數值會改以 USCS 推導圖例代碼, 例如夾具第1列 code 112 會變成 106)
     it('anaSptLiq 表格用轉型後之列, 繪圖與分析結果列維持原值', function() {
@@ -204,11 +238,11 @@ describe('unit-cvNumCols', function() {
         let opt = { unitSvSvp: 'MPa', methods: ['sptHBF2017', 'sptNJRA2017'], kpHead, kpDig, depthTitle: 'Depth(m)', geolayerWidth: 240, geolayerWaterLevel: 0.5 }
         let r = anaSptLiq(rowsIn, opt)
 
-        //預期: 轉型前之列(計算結果, -err/-stateFS 欄已轉角括號為 HTML 實體)
+        //預期: 轉型前之列(計算結果, -err/-stateFS 欄已轉 & 與角括號為 HTML 實體)
         let raw = calcLiquefaction.calc('SPT', rowsIn, opt).map((o) => {
             let rr = {}
             Object.keys(o).forEach((k) => {
-                rr[k] = isLongTextKey(k) ? String(o[k]).replace(/</g, '&lt;').replace(/>/g, '&gt;') : o[k]
+                rr[k] = isLongTextKey(k) ? String(o[k]).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : o[k]
             })
             return rr
         })
@@ -231,6 +265,46 @@ describe('unit-cvNumCols', function() {
         let ks = Object.keys(r.optTable)
         ;['kpHeadRender', 'kpCellRender', 'kpCellTooltip', 'kpHeadTooltip'].forEach((k) => {
             assert.ok(!ks.includes(k), `optTable 不得含已移除之鍵 ${k}`)
+        })
+    })
+
+    //R03: -err、-stateFS 欄以 v-html 呈現, 顯示字元須與原文相同: &、<、> 皆轉為實體且恰轉一次(& 先轉, 不把 < 與 > 轉出之實體再轉); 其他欄不轉
+    it('anaSptLiq 之-err與-stateFS欄顯示字元同原文, 實體恰轉一次', function() {
+        //dec, 以 HTML 規則單趟解碼(v-html 後之 textContent)
+        let dec = (s) => s.replace(/&(amp|lt|gt);/g, (m, k) => ({ amp: '&', lt: '<', gt: '>' }[k]))
+        let cases = [
+            ['A&lt;B & C<D>', 'A&amp;lt;B &amp; C&lt;D&gt;'],
+            ['a & b', 'a &amp; b'],
+            ['&amp;', '&amp;amp;'],
+            ['PI<0.7*(LL-20)', 'PI&lt;0.7*(LL-20)'], //不含 & 者與先前相同
+            ['x>=1', 'x&gt;=1'],
+            ['no symbol', 'no symbol'],
+        ]
+        let rowsBase = getRowsLiqForColType()
+        let kpTrans = { 'SPTN': 'N60', 'Gt_dry': 'rd', 'Gt_sat': 'rsat', 'ctFine': 'FC', 'code': 'legendCode', 'USCS': 'soilClassification' }
+        cases.forEach(([text, enc]) => {
+            let rowsIn = rowsBase.map((row) => {
+                let r = {}
+                Object.keys(row).forEach((k) => {
+                    r[kpTrans[k] || k] = row[k]
+                })
+                r['note-err'] = text
+                r['note-stateFS'] = text
+                r['note'] = text
+                return r
+            })
+            let r = anaSptLiq(rowsIn, { unitSvSvp: 'MPa', methods: ['sptHBF2017'] })
+            assert.strictEqual(r.rows.length, rowsBase.length)
+            ;['note-err', 'note-stateFS'].forEach((k) => {
+                r.rows.forEach((row, i) => {
+                    assert.strictEqual(row[k], enc, `rows[${i}] ${k} ${text}`)
+                    //儲存格所得之 HTML(元件之 getCellHtml 即 getCellText): 不再轉換, 解碼後等於原文
+                    let html = getCellText(r.optTable.rows[i][k], undefined)
+                    assert.strictEqual(html, enc)
+                    assert.strictEqual(dec(html), text)
+                })
+            })
+            assert.strictEqual(r.rows[0].note, text, '非-err、-stateFS之欄不轉換')
         })
     })
 

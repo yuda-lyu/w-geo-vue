@@ -9,11 +9,12 @@ import getSts from './getSts.mjs'
 import cvNumCols from './cvNumCols.mjs'
 
 
+//escapeHTML, 轉為html專用顯示符號, 使以html呈現時顯示原字元; &須最先轉換, 否則會把<與>轉出之實體再轉一次
 function escapeHTML(c) {
     c = cstr(c)
     if (isestr(c)) {
         c = c
-            // .replace(/&/g, '&amp;')
+            .replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;')
             // .replace(/"/g, '&quot;')
@@ -23,7 +24,7 @@ function escapeHTML(c) {
 }
 
 
-//isLongTextKey, -err與-stateFS為可能含<>符號之長文字訊息欄, 儲存格以html呈現故先escapeHTML, 且須開啟儲存格提示
+//isLongTextKey, -err與-stateFS為可能含<>&符號之長文字訊息欄, 儲存格以html呈現故先escapeHTML, 且須開啟儲存格提示
 function isLongTextKey(k) {
     return (
         k.indexOf('-err') >= 0 ||
@@ -54,7 +55,7 @@ function anaSptLiq(rowsIn, opt = {}) {
     let rowsOut = calcLiquefaction.calc('SPT', rowsIn, opt)
     // console.log('rowsOut', cloneDeep(rowsOut))
 
-    //escapeHTML, 因-err與-stateFS會含有<>符號, ag-grid會無法正常顯示, 得先取代成html專用顯示符號
+    //escapeHTML, 因-err與-stateFS會含有<>&符號, ag-grid會無法正常顯示, 得先取代成html專用顯示符號; 全流程只於此處轉換一次, 其後(cvNumCols、getSts、getCellText)皆不再轉換
     rowsOut = map(rowsOut, (r) => {
         let rr = {}
         each(r, (v, k) => {

@@ -545,7 +545,7 @@ describe('e2e-liq-analysis', function() {
                         nNum++
                     }
                     else {
-                        let ev = (k.indexOf('-err') >= 0 || k.indexOf('-stateFS') >= 0) ? String(v).replace(/</g, '&lt;').replace(/>/g, '&gt;') : v
+                        let ev = (k.indexOf('-err') >= 0 || k.indexOf('-stateFS') >= 0) ? String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : v
                         ok = e === ev
                     }
                     if (!ok) {

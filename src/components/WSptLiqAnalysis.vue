@@ -168,7 +168,7 @@ import getENum from '../js/getENum.mjs'
  *
  * 內部先依kpTransRowKey轉換rows各欄位key，再以w-geo之calcLiquefaction計算液化分析，並由計算結果產生表格設定與各參數繪圖狀態物件。地下水位取自rows第1筆之waterLevel、waterLevelUsual、waterLevelDesign(依序覆蓋)
  *
- * 表格為唯讀不提供編輯，計算結果中key含'-err'與'-stateFS'者會自動轉換角括號為HTML實體字元並開啟儲存格提示框
+ * 表格為唯讀不提供編輯，計算結果中key含'-err'與'-stateFS'者會自動轉換&與角括號為HTML實體字元(儲存格顯示原字元)並開啟儲存格提示框
  *
  * 表格之欄名(依kpHead顯示上下標)、儲存格(依kpDig取位)與提示框皆經WTableEdit之slot(head-render、cell-render、cell-tooltip)實作，不再使用w-aggrid-vue 2.0.56起已移除之kpHeadRender、kpCellRender、kpCellTooltip設定
  *

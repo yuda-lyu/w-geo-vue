@@ -26,7 +26,7 @@
 ## 數值判定改用有效數字(2026-12-22,gv1087)
 
 - `cdbl` 對非數值回 0,缺值因此被畫在深度 0:判定與轉值收斂成 `src/js/getENum.mjs`,直接把 `cdbl` 用在可能缺值之欄即有同樣問題.`getENum` 不給 `def` 預設值:呼叫端傳 `undefined`(表示沿用下游預設)時必須維持 `undefined`.
-- Highcharts 自行把 `'0x10'`、`Infinity` 之類轉為圖尺寸,故 `WPlot2d` 須把「像數字但非有效數字」之 `chart.width/height` 移除;`chart.height` 未給時 Highcharts 取容器高(此元件內為 400),不是組件 `height`——測試以「與未給同結果」比對,不假設尺寸.非首圖之寬另扣深度軸預留之 69px.
+- Highcharts 自行把 `'0x10'`、`Infinity` 之類轉為圖尺寸,故 `WPlot2d` 須把「像數字但非有效數字」之 `chart.width/height` 移除,`chart.width` 之其餘非有效數字亦移除(Highcharts 之 `width` 不收百分比,`'50%'` 算成 `NaN`;百分比只適用於 `height`);`chart.height` 未給時 Highcharts 取容器高(此元件內為 400),不是組件 `height`——測試以「與未給同結果」比對,不假設尺寸.非首圖之寬另扣深度軸預留之 69px.
 - `WLevelGrade` 對 `low/up` 一律 `cdbl`、`value` 為 `null` 當 0:無效門檻另給 `vLow/vUp` 欄(`keyLow/keyUp`),值無效給 `NaN`.
 - 元件對拍(改前、改後各建一份 UMD):需正規化 scoped 樣式雜湊 `data-v-<8 碼>`(來源路徑不同)、wsemi 指令之亂數 id、highcharts id;先以同一建置對拍(應 0 差異)驗量法,再以改一個輸入值驗能判為不同.
 - 修前紅:`git archive HEAD src` 解到暫存夾,連同 `test/`(含 `tools/`、`pages/`)做一份前綴複本再跑;宿主頁之 `vue` 相對路徑須改深度;修前不存在之模組以暫存 shim(照修前判定式)補上.

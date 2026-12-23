@@ -144,6 +144,13 @@ export default {
 
 ## Breaking changes
 
+版本晚於 1.1.103:
+
+- **`WSptLiqAnalysis` 表格之 `-err`、`-stateFS` 欄另將 `&` 轉為 `&amp;`**(原只轉 `<` 與 `>`):儲存格與提示框顯示之字元與原文相同,原文含 `&lt;` 等實體字樣者不再被解讀為 `<`。原文含 `&` 者,匯出值與 `zone-top` 插槽之 `rows` 亦隨之為 `&amp;`,該欄之文字過濾亦須輸入 `&amp;`;不含 `&` 者與先前相同。
+- **表格儲存格之 `NaN` 顯示為 `NaN`**(原為 `null`);無法轉為 JSON 字串之值(函數、Symbol 等)顯示為空字串。
+- **`WPlot2d` 之 `options.chart.width` 給了而非有效數字者不再傳給 Highcharts**,圖寬與外框皆為 400(原由 Highcharts 自行轉型,`'50%'`、`'500px'` 算成 `NaN`,`true` 為 1,與外框不符)。`options.chart.height` 為 `'50%'` 等百分比者仍由 Highcharts 依圖寬換算;百分比只適用於 `height`。
+- **`WSptLiqPlotDepth` 之 `st.plotType` 未給或非有效字串時取預設 `'line+marker'`**(原拋出錯誤而整張圖不顯示)。
+
 版本晚於 1.1.102:
 
 - **數值判定改用有效數字**(深度、深度範圍、寬高、間距、水位、分級門檻、深度剖線圖之資料欄、指標深度、圖例邊界):只接受有限數字,或去頭尾空白後為十進位寫法之數字字串(wsemi `isenum`),通過者轉為數值後使用。`'0x10'`、`'0b11'`、`'Infinity'`、`'1e400'`、`NaN`、`±Infinity` 一律視同未給:取預設值或資料之極值,或略過該點。輸入皆為有效數字時,輸出與先前相同。
