@@ -29,7 +29,7 @@
 <nav >
     
     
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-WPlot2d.html">WPlot2d</a></li><li><a href="module-WSoilColumn.html">WSoilColumn</a></li><li><a href="module-WSoilColumnWithAnchors.html">WSoilColumnWithAnchors</a></li><li><a href="module-WSptLiqAnalysis.html">WSptLiqAnalysis</a></li><li><a href="module-WSptLiqPlotDepth.html">WSptLiqPlotDepth</a></li><li><a href="module-WSptLiqPlotDepths.html">WSptLiqPlotDepths</a></li><li><a href="module-WSptLiqPlotDepthsWithGrades.html">WSptLiqPlotDepthsWithGrades</a></li><li><a href="module-WSptLiqPlotDepthsWithGradesAndTools.html">WSptLiqPlotDepthsWithGradesAndTools</a></li></ul><h3>Global</h3><ul><li><a href="global.html#cvNumCols">cvNumCols</a></li><li><a href="global.html#getCellText">getCellText</a></li><li><a href="global.html#getDefAxis">getDefAxis</a></li><li><a href="global.html#getDefChart">getDefChart</a></li><li><a href="global.html#getDefLegend">getDefLegend</a></li><li><a href="global.html#getDefOpt">getDefOpt</a></li><li><a href="global.html#getIdig">getIdig</a></li><li><a href="global.html#getKeyStsSelects">getKeyStsSelects</a></li><li><a href="global.html#getSoilCodeIcon">getSoilCodeIcon</a></li><li><a href="global.html#setLegendLoc">setLegendLoc</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-WPlot2d.html">WPlot2d</a></li><li><a href="module-WSoilColumn.html">WSoilColumn</a></li><li><a href="module-WSoilColumnWithAnchors.html">WSoilColumnWithAnchors</a></li><li><a href="module-WSptLiqAnalysis.html">WSptLiqAnalysis</a></li><li><a href="module-WSptLiqPlotDepth.html">WSptLiqPlotDepth</a></li><li><a href="module-WSptLiqPlotDepths.html">WSptLiqPlotDepths</a></li><li><a href="module-WSptLiqPlotDepthsWithGrades.html">WSptLiqPlotDepthsWithGrades</a></li><li><a href="module-WSptLiqPlotDepthsWithGradesAndTools.html">WSptLiqPlotDepthsWithGradesAndTools</a></li></ul><h3>Global</h3><ul><li><a href="global.html#cvNumCols">cvNumCols</a></li><li><a href="global.html#getCellText">getCellText</a></li><li><a href="global.html#getDefAxis">getDefAxis</a></li><li><a href="global.html#getDefChart">getDefChart</a></li><li><a href="global.html#getDefLegend">getDefLegend</a></li><li><a href="global.html#getDefOpt">getDefOpt</a></li><li><a href="global.html#getIdig">getIdig</a></li><li><a href="global.html#getKeyStsSelects">getKeyStsSelects</a></li><li><a href="global.html#getSoilCodeIcon">getSoilCodeIcon</a></li><li><a href="global.html#getSts">getSts</a></li><li><a href="global.html#setLegendLoc">setLegendLoc</a></li></ul>
     
 </nav>
 
@@ -130,7 +130,7 @@
 
     
 
-    <h4 class="name" id="cvNumCols"><span class="type-signature"></span>cvNumCols<span class="signature">(rows, kpDig<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Object}</span></h4>
+    <h4 class="name" id="cvNumCols"><span class="type-signature"></span>cvNumCols<span class="signature">(rows, kpDig<span class="signature-attributes">opt</span>, ks<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Object}</span></h4>
 
     
 
@@ -147,13 +147,14 @@
 顯示文字不變為硬約束，故轉換不會改變儲存格所見：有kpDig之欄，有效數字字串取位前後之顯示文字必然相同(檢查恆成立，保障來自取位本身)，
 無kpDig之欄才實際比對字面(尾零、前導零、前後空白、科學記號、正負號等字面不同者維持文字)；
 十六進位、八進位、二進位字樣('0x10')、'Infinity'、溢位科學記號('1e400')等非有效數字之字串，不論有無kpDig皆維持文字(與getCellText不取位、照原樣顯示一致)；
-有效數字字串另須絕對值不超過安全整數上限，否則(超過2^53之整數)維持文字，避免轉換時失去精度；原生數值(含Infinity)無須轉換，不改動其值與顯示</p></li></ul></dd>
+有效數字字串另須絕對值不超過安全整數上限，否則(超過2^53之整數)維持文字，避免轉換時失去精度；原生數值(含Infinity)無須轉換，不改動其值與顯示</p>
+<p>欄位取自全部列之自有鍵，各列之鍵可不同：某列缺某欄視為該列無值，輸出亦不補該鍵；非物件之列(null、數字、字串、陣列等)不貢獻鍵，輸出為空物件而保留列數與順序</p></li></ul></dd>
     
 
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="cvNumCols.mjs.html">cvNumCols.mjs</a>, <a href="cvNumCols.mjs.html#line43">line 43</a>
+        <a href="cvNumCols.mjs.html">cvNumCols.mjs</a>, <a href="cvNumCols.mjs.html#line65">line 65</a>
     </li></ul></dd>
     
 
@@ -258,7 +259,7 @@
                 </td>
             
 
-            <td class="description last"><p>輸入列物件陣列，各列鍵同第1列</p></td>
+            <td class="description last"><p>輸入列物件陣列，非陣列視為空陣列</p></td>
         </tr>
 
     
@@ -299,6 +300,46 @@
             
 
             <td class="description last"><p>輸入欄位鍵對應顯示小數位數之物件</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>ks</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>getltdtkeys(rows)</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入rows全部列之鍵陣列，呼叫端已取得者可傳入以免重取，不給則自行取得</p></td>
         </tr>
 
     
@@ -1795,6 +1836,566 @@
 
     
 
+    <h4 class="name" id="getSts"><span class="type-signature"></span>getSts<span class="signature">(rows, kpCvKey, depthTitle, geolayerWidth, geolayerWaterLevel, opt<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Array}</span></h4>
+
+    
+
+
+
+
+<dl class="details">
+    
+    <dt class="tag-description">Description:</dt>
+    <dd class="tag-description"><ul class="dummy"><li><p>由各土層(可含液化分析結果)之數據產生隨深度繪圖之狀態物件陣列，供WSptLiqPlotDepths等組件之sts使用；為純函數，不需瀏覽器，可於Node.js內使用</p>
+<p>回傳之順序固定：土柱(key為'Geolayer')恆在最前，其後為各參數圖，各方法安全係數比較(key為'All-cmpFS')恆在最後。
+各參數圖先依opt.keysOrder，再依內建順序，兩者皆未列之欄位依全部列之首見順序接在其後；已列欄位於rows內之先後不影響圖序。
+內建順序為N60(SPTN)、GS、WC、rsat(Gt_sat)、rd(Gt_dry)、LL、PI、PL、D10、D30、D50、D60、Cu、Cc、ctGravel、ctSand、ctSilt、ctClay、FC(ctFine)、n、e、S、sv、svp、svpUsual、svpDesign，括號內為WSptLiqAnalysis轉換前之欄名，排在同一位置</p>
+<p>欄位取自全部列之鍵：某欄於第1列缺而其他列有值者照樣出圖，缺該欄之列其值為null而不畫點。
+各欄於深度有效之列內至少有一個有效數字才出圖；深度欄、waterLevelUsual、waterLevelDesign、PGA、Ml、Mw、vibrationType與各方法之計算過程值(-CN、-CRR75等)不出圖。
+只讀各列與kpCvKey之自有鍵(原型鏈上者視為缺鍵)；非物件之列(null、數字、字串、陣列、TypedArray等)視為沒有任何欄位之列，不畫點亦不影響其他列。不更改傳入之rows、keysOrder與opt</p>
+<p>各圖以key識別，故各圖之標題(無對應者為欄位名稱)須彼此相異，且不得為'Geolayer'或'All-cmpFS'，否則下游組件無法分辨同key之圖</p></li></ul></dd>
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="getSts.mjs.html">getSts.mjs</a>, <a href="getSts.mjs.html#line100">line 100</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+    <h5 class="h5-examples">Example</h5>
+    
+    <pre class="prettyprint"><code>import getSts from 'w-geo-vue/src/js/getSts.mjs'let rows = [    { depthStart: 0, depthEnd: 2, depth: 1, soilClassification: 'SM', rd: 15.2, N60: 6 },    { depthStart: 2, depthEnd: 5, depth: 3.5, soilClassification: 'CL', rd: 14.8, N60: 9, FC: 88 },]let sts = getSts(rows, { FC: 'FC(%)' }, 'Depth(m)', 240, 1.5)console.log(sts.map((st) => st.key))// => [ 'Geolayer', 'N60', 'rd', 'FC(%)', 'All-cmpFS' ]console.log(sts[3].item)// => { name: 'FC(%)', data: [ [ 1, null ], [ 3.5, 88 ] ] }sts = getSts(rows, { FC: 'FC(%)' }, 'Depth(m)', 240, 1.5, { keysOrder: ['FC'] })console.log(sts.map((st) => st.key))// => [ 'Geolayer', 'FC(%)', 'N60', 'rd', 'All-cmpFS' ]</code></pre>
+
+
+
+
+    <h5 class="h5-parameters">Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+        <th>Default</th>
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>rows</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入各土層數據物件陣列，各列之depthStart、depthEnd、depth為層頂、層底與取樣深度，legendCode、soilClassification、description供土柱使用，其餘欄位為繪圖參數；非陣列視為空陣列</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>kpCvKey</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入欄位名稱對應標題之物件，有對應者以標題作為該圖之key、valueTitle與數據名稱，不給者用欄位名稱；標題須彼此相異，且不得為'Geolayer'或'All-cmpFS'</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>depthTitle</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">String</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入深度軸標題字串</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>geolayerWidth</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Number</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入土柱圖寬度數字，單位px</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>geolayerWaterLevel</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Number</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入土柱圖之地下水位深度數字，單位m</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>opt</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>{}</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入設定物件，預設{}</p>
+                <h6>Properties</h6>
+                
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+        <th>Default</th>
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>keysOrder</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>[]</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入優先排列之rows欄位名稱字串陣列，以欄位名稱而非kpCvKey之標題比對；其內非字串、空字串、重複、不存在之欄位略過；給了而非陣列者用內建順序，預設[]</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>plotTypeForParam</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">String</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>'line+marker'</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入參數圖種類字串，可選'line+marker'、'line'、'marker'，給了而非可選值者用預設，預設'line+marker'</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>debug</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Boolean</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>false</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入是否對不合之設定輸出警告布林值，預設false</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>funLog</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>null</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入警告輸出函數，格式為(msg)=&gt;{}，未給則用console.warn，預設null</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+            </td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5 class="h5-returns">Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>回傳繪圖狀態物件陣列，各物件含key、valueTitle、depthTitle、item、plotType；參數圖與'All-cmpFS'另含depthMin、depthMax(取自全部列之有效層界，沒有任何有效層界時為null)；參數圖之item為{ name, data: [[深度, 值], ...] }；'All-cmpFS'之item.data為各方法之{ name, data }陣列；'Geolayer'另含width、waterLevel，其item為{ type, name, data: [{ depthStart, depthEnd, depth, legendCode, description }, ...] }</p>
+</div>
+
+
+
+<dl class="param-type">
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Array</span>
+
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+        
+            
+
+    
+
     <h4 class="name" id="setLegendLoc"><span class="type-signature"></span>setLegendLoc<span class="signature">(opt<span class="signature-attributes">opt</span>, optionsPic<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Object}</span></h4>
 
     
@@ -2028,7 +2629,7 @@
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Thu Dec 24 2026 04:32:09 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Sat Dec 26 2026 17:17:33 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
 </footer>
 
 <script>prettyPrint();</script>
