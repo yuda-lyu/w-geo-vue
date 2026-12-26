@@ -52,9 +52,9 @@ describe('unit-getKeyStsSelects', function() {
 
     //驗證建議2: 再勾選 sptTY → 其 FS、PL、stlTS、stlIY 自動勾選(keyStsSelects 增加其鍵); 取消勾選後移除
     it('新勾選方法其參數自動加入, 取消勾選自勾選移除, 再勾選重新加入', function() {
-        let k2 = stsKeys(['sptHBF2017', 'sptNJRA2017'])
-        let k3 = stsKeys(['sptHBF2017', 'sptNJRA2017', 'sptTY'])
-        let base = [...COMMON, ...ofM('sptHBF2017'), ...ofM('sptNJRA2017')]
+        let k2 = stsKeys(['sptHBF2017', 'sptJRA2017'])
+        let k3 = stsKeys(['sptHBF2017', 'sptJRA2017', 'sptTY'])
+        let base = [...COMMON, ...ofM('sptHBF2017'), ...ofM('sptJRA2017')]
 
         //初始(2 個方法)
         let r0 = getKeyStsSelects(k2, [], [], KEY_PARAM_SELECTS)
@@ -77,8 +77,8 @@ describe('unit-getKeyStsSelects', function() {
 
     //勾選方法時不得動到使用者對既有參數之選擇: 已取消勾選的不恢復, 已額外勾選的不移除
     it('使用者對既有參數之勾選結果維持', function() {
-        let k2 = stsKeys(['sptHBF2017', 'sptNJRA2017'])
-        let k3 = stsKeys(['sptHBF2017', 'sptNJRA2017', 'sptTY'])
+        let k2 = stsKeys(['sptHBF2017', 'sptJRA2017'])
+        let k3 = stsKeys(['sptHBF2017', 'sptJRA2017', 'sptTY'])
         let r0 = getKeyStsSelects(k2, [], [], KEY_PARAM_SELECTS)
         let user = r0.keyStsSelects.filter((k) => k !== 'sptHBF2017-FS') //使用者取消勾選
         user.push('sptHBF2017-CRR') //使用者額外勾選
@@ -90,8 +90,8 @@ describe('unit-getKeyStsSelects', function() {
 
     //使用者全部取消後, 鍵集不變之重算(例如換 rows)不得恢復預設勾選
     it('使用者全部取消後不恢復, 新勾選方法仍只加入該方法參數', function() {
-        let k2 = stsKeys(['sptHBF2017', 'sptNJRA2017'])
-        let k3 = stsKeys(['sptHBF2017', 'sptNJRA2017', 'sptTY'])
+        let k2 = stsKeys(['sptHBF2017', 'sptJRA2017'])
+        let k3 = stsKeys(['sptHBF2017', 'sptJRA2017', 'sptTY'])
         let r0 = getKeyStsSelects(k2, k2, [], KEY_PARAM_SELECTS)
         assert.deepStrictEqual(r0.keyStsSelects, [])
         let r1 = getKeyStsSelects(k3, k2, [], KEY_PARAM_SELECTS)
@@ -100,7 +100,7 @@ describe('unit-getKeyStsSelects', function() {
 
     //尚無分析結果(rows 為空)或分析失敗(sts 為空)時不變更, 且保留前次鍵集: 失敗後以相同鍵集恢復, 使用者之勾選結果不被重設
     it('sts 為空時不變更, 恢復後維持使用者勾選', function() {
-        let k2 = stsKeys(['sptHBF2017', 'sptNJRA2017'])
+        let k2 = stsKeys(['sptHBF2017', 'sptJRA2017'])
         let user = ['Geolayer', 'sptHBF2017-FS']
         let r0 = getKeyStsSelects([], k2, user, KEY_PARAM_SELECTS)
         assert.strictEqual(r0.keyStsSelects, user)
@@ -117,7 +117,7 @@ describe('unit-getKeyStsSelects', function() {
 
     //無變更時回傳輸入之原陣列(元件以參照比較判斷是否寫回, 避免 computed 因自身依賴被寫入而重複觸發)
     it('無變更時回傳原參照', function() {
-        let k2 = stsKeys(['sptHBF2017', 'sptNJRA2017'])
+        let k2 = stsKeys(['sptHBF2017', 'sptJRA2017'])
         let r0 = getKeyStsSelects(k2, [], [], KEY_PARAM_SELECTS)
         let r1 = getKeyStsSelects([...k2], r0.keysPrev, r0.keyStsSelects, KEY_PARAM_SELECTS)
         assert.strictEqual(r1.keysPrev, r0.keysPrev)
@@ -136,8 +136,8 @@ describe('unit-getKeyStsSelects', function() {
 
     //輸入不被改動
     it('輸入陣列不被改動', function() {
-        let k2 = stsKeys(['sptHBF2017', 'sptNJRA2017'])
-        let k3 = stsKeys(['sptHBF2017', 'sptNJRA2017', 'sptTY'])
+        let k2 = stsKeys(['sptHBF2017', 'sptJRA2017'])
+        let k3 = stsKeys(['sptHBF2017', 'sptJRA2017', 'sptTY'])
         let prev = [...k2]
         let sel = ['Geolayer', 'sptHBF2017-FS']
         let flt = JSON.parse(JSON.stringify(KEY_PARAM_SELECTS))

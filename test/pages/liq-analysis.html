@@ -12,7 +12,7 @@
     <div id="app" style="width:1300px; padding:10px;">
         <w-spt-liq-analysis
             :rows="rows"
-            :spt-methods-selects="methods"
+            v-bind="binds"
             @error="onError"
         >
         </w-spt-liq-analysis>
@@ -48,16 +48,38 @@
         window.__syncMethods = false
 
         //__vm, 測試端經此換 rows(setup, 非 act)
+        //__initHost, 測試端可於載入前設定 { template, data }, 以自訂模板(取代上方 #app 之內容)與資料作為父元件, 供測試模板內字面值、就地改內容等綁定方式
+        var host = window.__initHost || {}
         window.__vm = new Vue({
             el: '#app',
+            template: host.template,
             data: {
                 //測試端可於載入前以 addInitScript 設定 window.__initRows(首次即帶資料掛載)、window.__initMethods(分析方法勾選)
                 rows: window.__initRows || [],
-                methods: window.__initMethods || ['sptHBF2017', 'sptNJRA2017'],
+                //methods 為 null 時不傳 sptMethodsSelects(取元件預設); initProps 為另傳給元件之 props(鍵為 camelCase), 皆可於載入後改寫
+                methods: window.__initMethods !== undefined ? window.__initMethods : ['sptHBF2017', 'sptJRA2017'],
+                initProps: window.__initProps || {},
+                //tick, errCount 供 __initHost.template 顯示, 改變時父層重繪
+                tick: 0,
+                errCount: 0,
+                ...host.data,
+            },
+            computed: {
+                binds: function() {
+                    var r = Object.assign({}, this.initProps)
+                    if (this.methods !== null) {
+                        r.sptMethodsSelects = this.methods
+                    }
+                    return r
+                },
             },
             methods: {
                 onError: function(err) {
                     window.__errs.push(String(err && err.message ? err.message : err))
+                    //次數達上限即不再更新畫面, 使反覆發出 error 之缺陷得以紅燈呈現而不致頁面無回應
+                    if (window.__errs.length <= 20) {
+                        this.errCount++
+                    }
                 },
                 onUpdMethods: function(v) {
                     window.__updMethods.push(JSON.stringify(v))

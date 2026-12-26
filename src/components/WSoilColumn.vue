@@ -62,6 +62,8 @@ import getENum from '../js/getENum.mjs'
  *
  * 深度方向約定：組件內部一律往下為正(地表為0、地下大於0)，傳入之土層深度(keyDepthStart/keyDepthEnd)須依此預先處理好正負號，刻度顯示符號另由tickDownPositive控制，僅影響刻度顯示文字不影響任何計算
  *
+ * 起始或結束深度非有效數字之土層不畫，亦不影響其他土層
+ *
  * 土壤圖示內建於套件(src/js/getSoilCodeIcon.mjs，取自w-demores)，不依賴網路載入，可支援無連外網路之環境；若需自訂圖示可由kpIcon給予
  *
  * 具名插槽(slot)：'text'為土層右側描述文字區塊，提供作用域參數item與index，未給予時使用WSegmentsVertical之預設文字區(三角+keyText文字)；'popup'為土層彈窗內容區塊，提供作用域參數item與index；'support-left'與'support-right'為繪圖區左右側之附加內容區塊，提供作用域參數convertValueToY，為深度轉繪圖區y座標之函數，供外部定位水位等標記
@@ -71,7 +73,7 @@ import getENum from '../js/getENum.mjs'
  * @vue-prop {String} [keyDepthEnd='depthEnd'] 輸入土層項目存放結束深度之欄位字串，預設'depthEnd'
  * @vue-prop {String} [keyText='description'] 輸入土層項目存放說明文字之欄位字串，預設'description'
  * @vue-prop {String} [keyLegendCode='legendCode'] 輸入土層項目存放土壤圖例代碼之欄位字串，供對應土壤圖示，預設'legendCode'
- * @vue-prop {Boolean} [mergeSameLayers=false] 輸入是否合併相鄰且圖例代碼與說明文字皆相同土層布林值，預設false
+ * @vue-prop {Boolean} [mergeSameLayers=false] 輸入是否合併相鄰且圖例代碼與說明文字皆相同土層布林值，任一層之起始或結束深度非有效數字者不合併，預設false
  * @vue-prop {Object} [kpIcon=null] 輸入土壤圖例代碼對應土壤圖示物件，key為圖例代碼字串，值為圖片data URI或網址字串，給予null時使用內建之getSoilCodeIcon，預設null
  * @vue-prop {Number} [width=191] 輸入土柱繪圖寬度數字，單位px，預設191
  * @vue-prop {Number} [height=504] 輸入土柱繪圖高度數字，單位px，預設504
@@ -269,6 +271,12 @@ export default {
             return dig(n, vo.tickDigits)
         },
 
+        //isLayerValid, 土層之起始與結束深度是否皆為有效數字
+        isLayerValid: function(item) {
+            let vo = this
+            return getENum(item[vo.keyDepthStart], null) !== null && getENum(item[vo.keyDepthEnd], null) !== null
+        },
+
         mergeSameLegendCodeAndText: function(items) {
             let vo = this
             let itemsTemp = cloneDeep(items)
@@ -282,7 +290,8 @@ export default {
                 let v1 = get(itemsTemp, k1, {})
                 let b1 = v0[vo.keyLegendCode] === v1[vo.keyLegendCode]
                 let b2 = trim(v0[vo.keyText]) === trim(v1[vo.keyText]) //土壤描述也要相同才合併
-                let b = b1 && b2
+                let b3 = vo.isLayerValid(v0) && vo.isLayerValid(v1) //層界無效者不畫, 併入會使有效之土層延伸到其範圍或一起消失
+                let b = b1 && b2 && b3
                 if (b) {
                     itemsTemp[k1][vo.keyDepthStart] = v0[vo.keyDepthStart] //使用前一層depthStart
                     itemsTemp[k0] = null

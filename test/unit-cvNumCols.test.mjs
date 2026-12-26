@@ -170,6 +170,53 @@ describe('unit-cvNumCols', function() {
         assert.deepStrictEqual(r.kpHeadFilterType, { x: 'num', y: 'text' })
     })
 
+    //R09: 欄位取自全部列之鍵(聯集), 第1列缺某欄者該欄仍判型; 缺鍵之列不補鍵, 列數與順序不變
+    it('第1列缺某欄時該欄仍判型, 缺鍵之列不補鍵', function() {
+        let r = cvNumCols([{ x: '1' }, { y: '9.5', x: '2' }, { z: 'NP' }], {})
+        assert.deepStrictEqual(r.kpHeadFilterType, { x: 'num', y: 'num', z: 'text' })
+        assert.deepStrictEqual(r.rows, [{ x: 1 }, { x: 2, y: 9.5 }, { z: 'NP' }])
+        assert.deepStrictEqual(r.rows.map((o) => Object.keys(o).sort()), [['x'], ['x', 'y'], ['z']], '缺鍵之列不補鍵')
+    })
+
+    //R09: rows非陣列視為空陣列, 呼叫端已傳入ks者亦同
+    it('非陣列之rows無論有無傳入ks皆得空結果', function() {
+        for (let rows of [5, null, undefined, 'ab', { x: 1 }]) {
+            for (let args of [[], [{}, ['x']], [{ x: 1 }, ['x', 'y']]]) {
+                assert.deepStrictEqual(cvNumCols(rows, ...args), { rows: [], kpHeadFilterType: {} }, String(rows))
+            }
+        }
+    })
+
+
+    //R09: 只讀自有鍵; 欄名與原型成員同名而某列缺該欄者, 該列視為無值, 不影響判型
+    it('缺鍵之列不取原型鏈上之同名值', function() {
+        ;['constructor', 'toString', 'valueOf'].forEach((k) => {
+            let r = cvNumCols([{ [k]: '9.5' }, { x: '1' }], {})
+            assert.strictEqual(r.kpHeadFilterType[k], 'num', k)
+            assert.strictEqual(r.rows[0][k], 9.5, k)
+            assert.deepStrictEqual(Object.keys(r.rows[1]), ['x'], k)
+        })
+        let r = cvNumCols([{ x: '1' }, Object.create({ x: 'NP', y: 'NP' })], {})
+        assert.deepStrictEqual(r.kpHeadFilterType, { x: 'num' })
+        assert.deepStrictEqual(r.rows, [{ x: 1 }, {}])
+    })
+
+    //R09: 空陣列與非陣列無欄位; 非物件之列不貢獻鍵, 輸出為空物件而保留列數; 欄名length視為一般欄位
+    it('空陣列、非物件之列與欄名length', function() {
+        ;[[], undefined, null, 5, 'ab', { a: { x: '1' } }].forEach((rows) => {
+            assert.deepStrictEqual(cvNumCols(rows, {}), { rows: [], kpHeadFilterType: {} }, String(rows))
+        })
+        ;[null, undefined, 5, 'abc', ['p', 'q'], () => 1].forEach((v) => {
+            let r = cvNumCols([v, { x: '1' }, v], {})
+            assert.deepStrictEqual(r, { rows: [{}, { x: 1 }, {}], kpHeadFilterType: { x: 'num' } }, String(v))
+        })
+        let r = cvNumCols([{ length: '3', x: 'NP' }, { length: '4', x: '' }], {})
+        assert.deepStrictEqual(r, { rows: [{ length: 3, x: 'NP' }, { length: 4, x: '' }], kpHeadFilterType: { length: 'num', x: 'text' } })
+        //陣列之列不因其自有之length與索引而視為有該欄
+        r = cvNumCols([['p', 'q'], { length: 'NP', 0: '7' }], {})
+        assert.deepStrictEqual(r, { rows: [{}, { 0: 7, length: 'NP' }], kpHeadFilterType: { 0: 'num', length: 'text' } })
+    })
+
     //getCellText 與 w-aggrid-vue 預設儲存格文字化一致: 空值為空字串, 字串數字原樣, 物件/陣列 JSON, 循環參照空字串; 有 idig 且為有效數字(含十進位數字字串)時取位
     it('getCellText 文字化規則', function() {
         assert.strictEqual(getCellText(null), '')
@@ -235,7 +282,7 @@ describe('unit-cvNumCols', function() {
         })
         let kpDig = { 'depth': 3, 'depthStart': 3, 'depthEnd': 3, 'N60': 1, 'WC': 1, 'PI': 1, 'LL': 1, 'S': 2, 'rd': 2, 'rsat': 2, 'D10': 5, 'D50': 5, 'FC': 1 }
         let kpHead = { 'depth': 'depth(m)', 'N60': 'N60', 'FC': 'FC(%)', 'rsat': 'rsat', 'rd': 'rd', 'WC': 'WC(%)', 'PI': 'PI(%)' }
-        let opt = { unitSvSvp: 'MPa', methods: ['sptHBF2017', 'sptNJRA2017'], kpHead, kpDig, depthTitle: 'Depth(m)', geolayerWidth: 240, geolayerWaterLevel: 0.5 }
+        let opt = { unitSvSvp: 'MPa', methods: ['sptHBF2017', 'sptJRA2017'], kpHead, kpDig, depthTitle: 'Depth(m)', geolayerWidth: 240, geolayerWaterLevel: 0.5 }
         let r = anaSptLiq(rowsIn, opt)
 
         //預期: 轉型前之列(計算結果, -err/-stateFS 欄已轉 & 與角括號為 HTML 實體)

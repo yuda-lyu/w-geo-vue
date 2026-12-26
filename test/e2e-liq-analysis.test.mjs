@@ -43,7 +43,7 @@ const KP_DIG = {
     'ctClay': 1,
     'FC': 1,
 }
-const METHODS = ['sptHBF2017', 'sptNJRA2017']
+const METHODS = ['sptHBF2017', 'sptJRA2017']
 const KEY_STATE = 'sptHBF2017-stateFS'
 const MSG_NO_PGA = 'rows[0].PGA or opt.PGA is not a number'
 const ofM = (m) => [`${m}-FS`, `${m}-PL`, `${m}-stlTS`, `${m}-stlIY`] //規格(Gitea #34): 方法之 FS、PL 與沉陷量(stlTS、stlIY)參數
@@ -593,14 +593,14 @@ describe('e2e-liq-analysis', function() {
     //未寫回(使用端不用 .sync, prop 不變)與寫回(.sync)兩種用法皆須成立, 且每次勾選只分析一次(寫回時 prop 變動不得再觸發分析)
     for (let sync of [false, true]) {
         it(`R06 勾選與取消勾選sptTY, 其參數自動勾選/移除(${sync ? '.sync寫回' : '不寫回'})`, async function() {
-            let ctx = await openPage({ initRows: getRowsLiq() }) //宿主頁預設方法 sptHBF2017、sptNJRA2017
+            let ctx = await openPage({ initRows: getRowsLiq() }) //宿主頁預設方法 sptHBF2017、sptJRA2017
             try {
                 let { page } = ctx
                 await page.evaluate((b) => {
                     window.__syncMethods = b
                 }, sync)
-                let base = [...COMMON_SELECTS, ...ofM('sptHBF2017'), ...ofM('sptNJRA2017')]
-                await waitSelected(page, [...ofM('sptHBF2017'), ...ofM('sptNJRA2017')], '初始')
+                let base = [...COMMON_SELECTS, ...ofM('sptHBF2017'), ...ofM('sptJRA2017')]
+                await waitSelected(page, [...ofM('sptHBF2017'), ...ofM('sptJRA2017')], '初始')
                 await waitAbsent(page, ofM('sptTY'), '初始')
                 let n0 = await plotCount(page)
                 let s0 = await compState(page)
@@ -640,7 +640,7 @@ describe('e2e-liq-analysis', function() {
 
     //E2E-012 R06: 使用端於掛載後才改 sptMethodsSelects(例如先以預設方法掛載再載入設定): 新方法之參數自動勾選並繪圖, 舊方法之參數與圖移除
     it('R06 掛載後使用端改變sptMethodsSelects, 新方法參數自動勾選', async function() {
-        let ctx = await openPage({ initRows: getRowsLiq() }) //預設 sptHBF2017、sptNJRA2017
+        let ctx = await openPage({ initRows: getRowsLiq() }) //預設 sptHBF2017、sptJRA2017
         try {
             let { page } = ctx
             await waitSelected(page, ofM('sptHBF2017'), '初始')
@@ -650,7 +650,7 @@ describe('e2e-liq-analysis', function() {
                 window.__vm.methods = ['sptSeed']
             })
             await waitSelected(page, ofM('sptSeed'), '改為 sptSeed')
-            await waitAbsent(page, [...ofM('sptHBF2017'), ...ofM('sptNJRA2017')], '改為 sptSeed')
+            await waitAbsent(page, [...ofM('sptHBF2017'), ...ofM('sptJRA2017')], '改為 sptSeed')
             let s = await compState(page)
             assert.deepStrictEqual([...s.keyStsSelects].sort(), [...COMMON_SELECTS, ...ofM('sptSeed')].sort())
         }
@@ -767,6 +767,440 @@ describe('e2e-liq-analysis', function() {
             let s = await compState(page)
             assert.strictEqual(s.nAna, 1, '首次渲染只分析一次') //驗證建議3
             assert.strictEqual(s.errs.length, 1, '分析失敗時 error 事件不重複發出') //驗證建議3
+        }
+        finally {
+            await ctx.close()
+        }
+    })
+
+    //E2E-016 R10: 使用端未給 sptMethods 與 sptMethodsSelects 時, 勾選區列出 w-geo 支援之 7 種方法, 預設勾選 sptHBF2017 與 sptJRA2017 並出圖; 其餘可勾選並計算
+    it('R10 未給方法時列出7種方法並勾選預設2種', async function() {
+        let names = ['sptSeed', 'sptHBF2012', 'sptHBF2017', 'sptNCEER', 'sptJRA1996', 'sptJRA2017', 'sptTY']
+        //7種名稱即計算端所認得者(取自其拒絕訊息所列), 計算端再更名時本案轉紅
+        assert.throws(() => calcRows(getRowsLiq(), ['?']), (err) => {
+            assert.deepStrictEqual(err.message.match(/'[^']+'/g).map((s) => s.slice(1, -1)), names)
+            return true
+        })
+
+        let ctx = await openPage({ initRows: getRowsLiq(), initMethods: null })
+        try {
+            let { page } = ctx
+            await waitSelected(page, [...ofM('sptHBF2017'), ...ofM('sptJRA2017')], '預設方法')
+            let st = await checkboxStates(page)
+            assert.deepStrictEqual(Object.keys(st).slice(0, 7), names, '方法勾選區依序列出7種方法')
+            assert.deepStrictEqual(names.filter((m) => st[m]), ['sptHBF2017', 'sptJRA2017'], '預設勾選')
+
+            //act: 真滑鼠勾選 sptJRA1996
+            await checkboxLocator(page, 'sptJRA1996').click()
+            await waitSelected(page, ofM('sptJRA1996'), '勾選 sptJRA1996')
+
+            assert.deepStrictEqual((await compState(page)).errs, [], '不得有 error 事件')
+            let errLogs = ctx.pageErrors.concat(ctx.logs.filter((m) => m.type === 'error').map((m) => m.text))
+            assert.deepStrictEqual(errLogs, [], 'pageerror 或 console error')
+        }
+        finally {
+            await ctx.close()
+        }
+    })
+
+
+    //E2E-017 R10、R05: 使用端仍給舊方法名: 元件內顯示計算端之原因(含可用名稱)並發出 error 事件, 不顯示表格與圖, 方法勾選區仍在且頁面無例外; 使用端改用新名後復原
+    it('R10 給予舊方法名時顯示錯誤訊息而不使整頁失效, 改用新名後復原', async function() {
+        let msg = `invalid methods[1]: must be one of 'sptSeed', 'sptHBF2012', 'sptHBF2017', 'sptNCEER', 'sptJRA1996', 'sptJRA2017', 'sptTY'`
+        let ctx = await openPage({ initRows: getRowsLiq(), initMethods: ['sptHBF2017', 'sptNJRA2017'] })
+        try {
+            let { page } = ctx
+            let alert = page.getByRole('alert')
+            await alert.waitFor({ state: 'visible', timeout: 10000 })
+            assert.strictEqual((await alert.innerText()).trim(), msg)
+            await pollUntil('error 事件', async () => (await compState(page)).errs.length === 1, { timeout: 10000, interval: 100 })
+            assert.deepStrictEqual((await compState(page)).errs, [msg])
+            assert.strictEqual(await rowCount(page), 0, '不顯示表格列')
+            assert.strictEqual(await plotCount(page), 0, '不顯示圖')
+            let st = await checkboxStates(page)
+            assert.strictEqual(Object.keys(st).length, 7, '方法勾選區仍列出7種方法')
+            assert.deepStrictEqual(Object.keys(st).filter((k) => st[k]), ['sptHBF2017'], '不認得之名稱沒有對應之勾選項')
+            assert.deepStrictEqual(ctx.pageErrors.concat(ctx.logs.filter((m) => m.type === 'error').map((m) => m.text)), [], '頁面不得有例外')
+
+            //使用端改用新名: 錯誤訊息消失, 表格與圖出現
+            await page.evaluate(() => {
+                window.__vm.methods = ['sptHBF2017', 'sptJRA2017']
+            })
+            await waitSelected(page, [...ofM('sptHBF2017'), ...ofM('sptJRA2017')], '改用新名')
+            assert.strictEqual(await alert.count(), 0)
+            assert.strictEqual(await rowCount(page), 8)
+        }
+        finally {
+            await ctx.close()
+        }
+    })
+
+
+    //E2E-018 R09: 第1列缺某欄(FC)而其他列有值: 表格仍有該欄(第1列空白)、參數勾選區有該項且依預設勾選、圖照樣出現
+    it('R09 第1列缺欄時表格欄位、勾選項與圖照樣出現', async function() {
+        let rows = getRowsLiq()
+        delete rows[0].ctFine //轉換後為 FC
+        let ctx = await openPage({ initRows: rows })
+        try {
+            let { page } = ctx
+            await waitSelected(page, ['N60', 'FC(%)'], '第1列缺FC')
+            let st = await checkboxStates(page)
+            assert.strictEqual(st['FC(%)'], true)
+            await waitGridIdle(page, { minCells: 1, timeout: 30000 })
+            await scrollToCol(page, 'FC')
+            assert.deepStrictEqual((await cellsByCol(page)).FC.map((t) => t.trim()), ['', '94.0', '99.0', '99.0', '99.0', '99.0', '10.0', '10.0'])
+            assert.deepStrictEqual((await compState(page)).errs, [])
+        }
+        finally {
+            await ctx.close()
+        }
+    })
+
+
+    //plotOrder, 由左至右各圖之數據名稱; 去除無名稱之圖例項與基準線之圖例(FS=1). 末圖(安全係數比較)之名稱為各方法之-FS, 比對時只取其前各圖
+    const plotOrder = async (page) => (await plotNames(page)).filter((t) => t !== '' && t !== 'FS=1')
+
+
+    //E2E-019 R08: 輸入列之欄位先後不同時, 圖之左右順序相同(N60 在 FC 之前)
+    it('R08 輸入列之欄位先後不影響圖序', async function() {
+        let exp = ['N60', 'FC(%)', ...['sptHBF2017', 'sptJRA2017'].flatMap((m) => [`${m}-FS`, `${m}-PL`, `${m}-stlTS`, `${m}-stlIY`])]
+        for (let label of ['原順序', '倒序']) {
+            let rows = getRowsLiq()
+            if (label === '倒序') {
+                rows = rows.map((r) => Object.fromEntries(Object.entries(r).reverse()))
+            }
+            let ctx = await openPage({ initRows: rows })
+            try {
+                let { page } = ctx
+                await waitSelected(page, exp, label)
+                assert.deepStrictEqual((await plotOrder(page)).slice(0, exp.length), exp, label)
+            }
+            finally {
+                await ctx.close()
+            }
+        }
+    })
+
+
+    //E2E-020 R08、R06: 使用端以 keysOrder 指定順序: 圖依其排列; 參數勾選區內同一過濾項符合之多個參數(γ、-FS)亦依其排列; 執行中改變時重新排列, 使用者之勾選結果維持
+    it('R08 使用端以keysOrder指定圖與參數勾選項之順序', async function() {
+        let ctx = await openPage({ initRows: getRowsLiq(), initProps: { keysOrder: ['rd', 'sptJRA2017-FS', 'FC', '無此欄'] } })
+        try {
+            let { page } = ctx
+            //itemsOf, 參數勾選區內文字含 s 者(依畫面先後)
+            let itemsOf = async (s) => Object.keys(await checkboxStates(page)).filter((k) => k.includes(s))
+            await waitSelected(page, ['N60', 'FC(%)', 'sptJRA2017-FS', 'sptHBF2017-FS'], '初始')
+            assert.deepStrictEqual((await plotOrder(page)).slice(0, 4), ['sptJRA2017-FS', 'FC(%)', 'N60', 'sptHBF2017-FS'])
+            let gs = await itemsOf('γ')
+            assert.strictEqual(gs.length, 2)
+            assert.deepStrictEqual(gs.map((t) => (t.includes('dry') ? 'rd' : 'rsat')), ['rd', 'rsat'])
+            assert.deepStrictEqual(await itemsOf('-FS'), ['sptJRA2017-FS', 'sptHBF2017-FS', 'Compare-FS'])
+
+            //act: 使用者取消勾選 N60
+            await checkboxLocator(page, 'N60').click()
+            await waitUntilExist(page, 'N60圖已移除', () => !Array.from(document.querySelectorAll('.highcharts-legend-item')).some((e) => e.textContent.trim() === 'N60'))
+
+            //使用端改變 keysOrder: 順序改變, N60 維持未勾選
+            await page.evaluate(() => {
+                window.__vm.initProps = { keysOrder: ['sptHBF2017-FS'] }
+            })
+            await pollUntil('順序已改變', async () => (await plotOrder(page))[0] === 'sptHBF2017-FS', { timeout: 20000, interval: 150 })
+            assert.deepStrictEqual((await plotOrder(page)).slice(0, 2), ['sptHBF2017-FS', 'FC(%)'])
+            assert.deepStrictEqual((await itemsOf('γ')).map((t) => (t.includes('dry') ? 'rd' : 'rsat')), ['rsat', 'rd'], '未列者回到內建順序')
+            assert.deepStrictEqual(await itemsOf('-FS'), ['sptHBF2017-FS', 'sptJRA2017-FS', 'Compare-FS'])
+            assert.strictEqual((await checkboxStates(page)).N60, false, '使用者取消勾選者維持')
+            assert.deepStrictEqual((await compState(page)).errs, [])
+        }
+        finally {
+            await ctx.close()
+        }
+    })
+
+
+    //hostOf, 真父元件之模板: attrs 為寫在元件標籤上之綁定; 父層另有[重繪]鈕(改變與分析無關之文字)與錯誤次數, 兩者改變時父層重繪而模板內之字面值皆為新物件
+    const hostOf = (attrs, data = {}) => ({
+        template: `<div id="app" style="width:1300px; padding:10px;"><button @click="tick++">重繪{{tick}}</button><span id="err-count">{{errCount}}</span><w-spt-liq-analysis :rows="rows" @error="onError" ${attrs}></w-spt-liq-analysis></div>`,
+        data,
+    })
+
+    //redraw, 真滑鼠按[重繪]鈕 n 次並等父層已重繪; 其後之觀察窗供可能之重複分析與 nextTick 事件出齊
+    const redraw = async (page, n) => {
+        let btn = page.getByRole('button', { name: /^重繪\d+$/ })
+        for (let i = 0; i < n; i++) {
+            let t = Number((await btn.innerText()).replace('重繪', ''))
+            await btn.click()
+            await pollUntil('父層已重繪', async () => (await btn.innerText()) === `重繪${t + 1}`, { timeout: 10000, interval: 50 })
+        }
+        await page.waitForTimeout(500)
+    }
+
+    //change, 使用端於同一輪(同步)改變父層資料(setup, 非 act); 其後之觀察窗同上
+    const change = async (page, fun, arg) => {
+        await page.evaluate(fun, arg)
+        await page.waitForTimeout(500)
+    }
+
+    //LITERALS, 分析所用之設定皆於模板內寫字面值
+    const LITERALS = `:unit-sv-svp="'MPa'" :depth-title="'深度(m)'" :keys-order="['FC']" :kp-head="{ FC: 'FC(%)' }" :kp-dig="{ depth: 3 }" :kp-trans-row-key="{ SPTN: 'N60', Gt_dry: 'rd', Gt_sat: 'rsat', ctFine: 'FC', code: 'legendCode', USCS: 'soilClassification' }"`
+
+
+    //E2E-021 R11: 分析所用之設定於模板內寫字面值, 父層重繪(內容相同)不重新分析, 畫面維持
+    it('R11 設定於模板內寫字面值時, 父層重繪不重新分析', async function() {
+        let ctx = await openPage({ initRows: getRowsLiq(), initHost: hostOf(LITERALS) })
+        try {
+            let { page } = ctx
+            await waitSelected(page, ['FC(%)', 'N60', ...ofM('sptHBF2017')], '初始')
+            assert.strictEqual((await compState(page)).nAna, 1, '首次渲染只分析一次')
+            assert.deepStrictEqual((await plotOrder(page)).slice(0, 2), ['FC(%)', 'N60'], '字面值之 keysOrder 確被採用')
+
+            //act: 真滑鼠使父層重繪3次
+            await redraw(page, 3)
+            let s = await compState(page)
+            assert.strictEqual(s.nAna, 1, '父層重繪不得重新分析')
+            assert.deepStrictEqual(s.errs, [])
+            assert.deepStrictEqual((await plotOrder(page)).slice(0, 2), ['FC(%)', 'N60'])
+        }
+        finally {
+            await ctx.close()
+        }
+    })
+
+
+    //E2E-022 R11、R05: 分析失敗而父層於 error 事件更新畫面(重繪), 設定為字面值時 error 仍恰一次, 不反覆分析
+    it('R11 分析失敗而父層以error事件更新次數時, error恰一次', async function() {
+        let ctx = await openPage({ initRows: getRowsLiq(), initHost: hostOf(`${LITERALS} :spt-methods-selects="['sptNJRA2017']"`) })
+        try {
+            let { page } = ctx
+            await page.getByRole('alert').waitFor({ state: 'visible', timeout: 10000 })
+            await pollUntil('父層已顯示錯誤次數', async () => Number(await page.locator('#err-count').innerText()) > 0, { timeout: 10000, interval: 50 })
+            await redraw(page, 2)
+            let s = await compState(page)
+            assert.strictEqual(s.errs.length, 1, 'error 恰一次')
+            assert.strictEqual(await page.locator('#err-count').innerText(), '1', '父層顯示之錯誤次數')
+            assert.strictEqual(s.nAna, 1, '分析恰一次')
+        }
+        finally {
+            await ctx.close()
+        }
+    })
+
+
+    //E2E-023 R11: 設定綁定父層資料: 就地改內容與整個換新皆重新分析恰一次並反映於畫面; 換成內容相同之新物件不重新分析
+    it('R11 設定就地改內容或整個換新時更新, 內容相同之新物件不重新分析', async function() {
+        let data = { keysOrder: ['FC'], kpHead: { FC: 'FC(%)', depth: 'depth(m)' }, kpDig: { depth: 3 }, kpTrans: { ...KP_TRANS_ROW_KEY }, unit: 'MPa', title: 'Depth(m)' }
+        let ctx = await openPage({ initRows: getRowsLiq(), initHost: hostOf(':keys-order="keysOrder" :kp-head="kpHead" :kp-dig="kpDig" :kp-trans-row-key="kpTrans" :unit-sv-svp="unit" :depth-title="title"', data) })
+        try {
+            let { page } = ctx
+            await waitSelected(page, ['FC(%)', 'N60'], '初始')
+            await waitGridIdle(page, { minCells: 1, timeout: 30000 })
+            let head = async () => (await headerCell(page, 'depth').innerText()).trim()
+            let depth0 = async () => (await cellsByCol(page)).depth[0].trim()
+            let keys = () => page.evaluate(() => window.__vm.$children[0].optTable.keys)
+            assert.deepStrictEqual([(await plotOrder(page))[0], await head()], ['FC(%)', 'depth(m)'])
+            let d0 = await depth0()
+            assert.match(d0, /^\d+\.\d{3}$/, '初始取位為3位')
+
+            //[說明, 改變父層資料, 畫面應成立之條件, 分析次數之增量]
+            let steps = [
+                ['就地改 keysOrder', () => window.__vm.keysOrder.splice(0, 1, 'N60', 'FC'), async () => (await plotOrder(page))[0] === 'N60', 1],
+                ['整個換新 keysOrder', () => {
+                    window.__vm.keysOrder = ['FC']
+                }, async () => (await plotOrder(page))[0] === 'FC(%)', 1],
+                ['就地改 kpHead 既有鍵', () => {
+                    window.__vm.kpHead.depth = '深度A'
+                }, async () => (await head()) === '深度A', 1],
+                ['就地增 kpHead 之鍵', () => window.__vm.$set(window.__vm.kpHead, 'N60', 'N60改'), async () => (await plotNames(page)).includes('N60改'), 1],
+                ['就地改 kpDig', () => {
+                    window.__vm.kpDig.depth = 1
+                }, async () => /^\d+\.\d$/.test(await depth0()), 1],
+                ['就地增 kpTransRowKey 之鍵', () => window.__vm.$set(window.__vm.kpTrans, 'WC', 'WC2'), async () => (await keys()).includes('WC2') && !(await keys()).includes('WC'), 1],
+                ['改 unitSvSvp 與 depthTitle(同一輪)', () => {
+                    window.__vm.unit = 'kPa'
+                    window.__vm.title = '深度B'
+                }, async () => (await page.evaluate(() => window.__vm.$children[0].sts[1].depthTitle)) === '深度B', 1],
+                ['各設定換成內容相同之新物件', () => {
+                    for (let k of ['keysOrder', 'kpHead', 'kpDig', 'kpTrans']) {
+                        window.__vm[k] = JSON.parse(JSON.stringify(window.__vm[k]))
+                    }
+                }, async () => true, 0],
+            ]
+            for (let [label, fun, ok, add] of steps) {
+                let n0 = (await compState(page)).nAna
+                await change(page, fun)
+                await pollUntil(label, ok, { timeout: 20000, interval: 100 })
+                assert.strictEqual((await compState(page)).nAna - n0, add, `${label}: 分析次數之增量`)
+            }
+            assert.deepStrictEqual((await compState(page)).errs, [])
+        }
+        finally {
+            await ctx.close()
+        }
+    })
+
+
+    //E2E-024 R11、R05: 同一輪改變方法與其他輸入: 以全部新值分析恰一次, 不以舊方法名多分析一次而多發 error
+    it('R11 同一輪改變方法與圖序或rows時, 分析恰一次且不多發error', async function() {
+        let data = { methods: ['sptNJRA2017'], keysOrder: [] }
+        let ctx = await openPage({ initRows: getRowsLiq(), initHost: hostOf(':spt-methods-selects="methods" :keys-order="keysOrder"', data) })
+        try {
+            let { page } = ctx
+            let alert = page.getByRole('alert')
+            let bad = async (n) => {
+                await alert.waitFor({ state: 'visible', timeout: 10000 })
+                await pollUntil(`error 共 ${n} 次`, async () => (await compState(page)).errs.length >= n, { timeout: 10000, interval: 50 })
+                await page.waitForTimeout(500)
+                assert.strictEqual((await compState(page)).errs.length, n, '舊方法名之 error 次數')
+            }
+            await bad(1)
+            //[說明, 同一輪之改變]
+            let steps = [
+                ['方法與 keysOrder', () => {
+                    window.__vm.keysOrder = ['FC']
+                    window.__vm.methods = ['sptJRA2017']
+                }],
+                ['方法與 rows', () => {
+                    window.__vm.rows = JSON.parse(JSON.stringify(window.__vm.rows))
+                    window.__vm.methods = ['sptJRA2017']
+                }],
+                ['方法、rows 與 keysOrder(就地改)', () => {
+                    window.__vm.rows.splice(0, 1, JSON.parse(JSON.stringify(window.__vm.rows[0])))
+                    window.__vm.keysOrder.push('N60')
+                    window.__vm.methods.splice(0, 1, 'sptJRA2017')
+                }],
+            ]
+            let nErr = 1
+            for (let [label, fun] of steps) {
+                let n0 = (await compState(page)).nAna
+                await change(page, fun)
+                await waitSelected(page, ofM('sptJRA2017'), label)
+                let s = await compState(page)
+                assert.strictEqual(await alert.count(), 0, `${label}: 錯誤訊息已清除`)
+                assert.strictEqual(s.nAna - n0, 1, `${label}: 分析恰一次`)
+                assert.strictEqual(s.errs.length, nErr, `${label}: 不多發 error`)
+
+                //換回舊名, 供下一步
+                await change(page, () => {
+                    window.__vm.methods = ['sptNJRA2017']
+                })
+                nErr++
+                await bad(nErr)
+            }
+        }
+        finally {
+            await ctx.close()
+        }
+    })
+
+
+    //E2E-025 R06: 方法勾選寫字面值, 使用者勾選後父層重繪(內容同上次所給)不得清掉使用者之勾選, 亦不重新分析
+    it('R06 sptMethodsSelects寫字面值時, 父層重繪不清掉使用者之勾選', async function() {
+        let ctx = await openPage({ initRows: getRowsLiq(), initHost: hostOf(`:spt-methods-selects="['sptSeed']"`) })
+        try {
+            let { page } = ctx
+            await waitSelected(page, ofM('sptSeed'), '初始')
+            await checkboxLocator(page, 'sptTY').click()
+            await waitSelected(page, ofM('sptTY'), '勾選 sptTY')
+            await redraw(page, 2)
+            let st = await checkboxStates(page)
+            assert.deepStrictEqual([st.sptSeed, st.sptTY], [true, true], '重繪後勾選維持')
+            assert.ok((await plotNames(page)).includes('sptTY-FS'), '重繪後圖維持')
+            assert.strictEqual((await compState(page)).nAna, 2, '首次一次, 勾選一次')
+
+            //取消勾選者重繪後亦維持取消
+            await checkboxLocator(page, 'sptSeed').click()
+            await waitAbsent(page, ofM('sptSeed'), '取消勾選 sptSeed')
+            await redraw(page, 1)
+            st = await checkboxStates(page)
+            assert.deepStrictEqual([st.sptSeed, st.sptTY], [false, true], '重繪後取消維持')
+            assert.strictEqual((await compState(page)).nAna, 3)
+        }
+        finally {
+            await ctx.close()
+        }
+    })
+
+
+    //E2E-026 R06: 方法勾選綁定父層資料: .sync 寫回(原陣列、複本、就地改、於分析之後才寫回)皆每次勾選只分析一次; 使用端給予不同內容(整個換新、就地改)即同步, 給予同上次之內容不還原使用者之勾選
+    for (let [label, attrs] of [
+        ['.sync寫回', ':spt-methods-selects.sync="methods"'],
+        ['寫回複本', ':spt-methods-selects="methods" @update:sptMethodsSelects="methods = $event.slice()"'],
+        ['就地寫回', ':spt-methods-selects="methods" @update:sptMethodsSelects="methods.splice(0, methods.length, ...$event)"'],
+        ['延後寫回', ':spt-methods-selects="methods" @update:sptMethodsSelects="$nextTick(() => { methods = $event.slice() })"'],
+    ]) {
+        it(`R06 sptMethodsSelects綁定父層資料: 勾選與使用端改變皆同步(${label})`, async function() {
+            let ctx = await openPage({ initRows: getRowsLiq(), initHost: hostOf(attrs, { methods: ['sptSeed'] }) })
+            try {
+                let { page } = ctx
+                let methods = () => page.evaluate(() => window.__vm.methods.slice())
+                await waitSelected(page, ofM('sptSeed'), '初始')
+
+                //act: 真滑鼠勾選, 父層取得同一內容, 只分析一次
+                await checkboxLocator(page, 'sptTY').click()
+                await waitSelected(page, ofM('sptTY'), '勾選 sptTY')
+                await redraw(page, 1)
+                assert.deepStrictEqual(await methods(), ['sptSeed', 'sptTY'])
+                assert.strictEqual((await compState(page)).nAna, 2, '勾選一次只分析一次')
+
+                //使用端就地增加一種方法
+                await change(page, () => window.__vm.methods.push('sptJRA2017'))
+                await waitSelected(page, [...ofM('sptSeed'), ...ofM('sptTY'), ...ofM('sptJRA2017')], '就地增加')
+                assert.strictEqual((await compState(page)).nAna, 3, '就地增加只分析一次')
+                assert.strictEqual((await checkboxStates(page)).sptJRA2017, true)
+
+                //使用端整個換新
+                await change(page, () => {
+                    window.__vm.methods = ['sptHBF2017']
+                })
+                await waitSelected(page, ofM('sptHBF2017'), '整個換新')
+                await waitAbsent(page, [...ofM('sptSeed'), ...ofM('sptTY'), ...ofM('sptJRA2017')], '整個換新')
+                assert.strictEqual((await compState(page)).nAna, 4, '整個換新只分析一次')
+
+                //act: 再以真滑鼠勾選, 確認換新後仍可由使用者改變
+                await checkboxLocator(page, 'sptTY').click()
+                await waitSelected(page, [...ofM('sptHBF2017'), ...ofM('sptTY')], '換新後勾選')
+                assert.deepStrictEqual(await methods(), ['sptHBF2017', 'sptTY'])
+                assert.deepStrictEqual((await compState(page)).errs, [])
+            }
+            finally {
+                await ctx.close()
+            }
+        })
+    }
+
+
+    //E2E-027 R09: 輸入列之自有欄名與原型成員同名(constructor、toString)者保留原名, 空字串欄名可由對照表指定; 表格欄位、表頭、插槽資料與圖皆同
+    it('R09 欄名為constructor、toString或空字串者依原名或對照表成欄', async function() {
+        let rows = getRowsLiq()
+        rows.forEach((r, i) => {
+            Object.assign(r, { 'constructor': 70 + i, 'toString': 80 + i, '': 90 + i })
+        })
+        let ctx = await openPage({ initHost: hostOf(':kp-trans-row-key="kpTrans" :keys-order="[\'constructor\', \'toString\', \'extra\']" :key-param-selects="[{ keyFull: \'constructor\' }, { keyFull: \'toString\' }, { keyFull: \'extra\' }]"', { kpTrans: { ...KP_TRANS_ROW_KEY, '': 'extra' } }) })
+        try {
+            let { page } = ctx
+            await page.evaluate((s) => {
+                window.__vm.rows = JSON.parse(s)
+            }, JSON.stringify(rows))
+            let ks = ['constructor', 'toString', 'extra']
+            await pollUntil('3欄皆出圖', async () => {
+                let names = await plotNames(page)
+                return ks.every((k) => names.includes(k))
+            }, { timeout: 20000, interval: 150 })
+            assert.deepStrictEqual((await plotOrder(page)).slice(0, 3), ks)
+            let r = JSON.parse(await page.evaluate((ks) => {
+                let c = window.__vm.$children[0]
+                return JSON.stringify({ keys: c.optTable.keys, vals: ks.map((k) => (Object.hasOwn(c.rowsResult[1], k) ? c.rowsResult[1][k] : null)) })
+            }, ks))
+            assert.deepStrictEqual(ks.map((k) => r.keys.filter((v) => v === k).length), [1, 1, 1], '各成一欄')
+            assert.deepStrictEqual(r.keys.filter((k) => /function/.test(k) || k === ''), [], '不得有其他鍵')
+            assert.deepStrictEqual(r.vals, [71, 81, 91], '分析結果列之值')
+            await waitGridIdle(page, { minCells: 1, timeout: 30000 })
+            //ag-grid 對與原型成員同名之欄位, 其欄識別碼(col-id)加註序號, 欄位與值不受影響
+            for (let [i, id] of ['constructor_1', 'toString_1', 'extra'].entries()) {
+                await scrollToCol(page, id)
+                assert.strictEqual((await headerCell(page, id).innerText()).trim(), ks[i], '表頭為原名')
+                assert.strictEqual((await cellsByCol(page))[id][1].trim(), String(71 + 10 * i), '儲存格')
+            }
+            assert.deepStrictEqual((await compState(page)).errs, [])
         }
         finally {
             await ctx.close()

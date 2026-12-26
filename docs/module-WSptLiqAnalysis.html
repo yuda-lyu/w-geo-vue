@@ -29,7 +29,7 @@
 <nav >
     
     
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-WPlot2d.html">WPlot2d</a></li><li><a href="module-WSoilColumn.html">WSoilColumn</a></li><li><a href="module-WSoilColumnWithAnchors.html">WSoilColumnWithAnchors</a></li><li><a href="module-WSptLiqAnalysis.html">WSptLiqAnalysis</a></li><li><a href="module-WSptLiqPlotDepth.html">WSptLiqPlotDepth</a></li><li><a href="module-WSptLiqPlotDepths.html">WSptLiqPlotDepths</a></li><li><a href="module-WSptLiqPlotDepthsWithGrades.html">WSptLiqPlotDepthsWithGrades</a></li><li><a href="module-WSptLiqPlotDepthsWithGradesAndTools.html">WSptLiqPlotDepthsWithGradesAndTools</a></li></ul><h3>Global</h3><ul><li><a href="global.html#cvNumCols">cvNumCols</a></li><li><a href="global.html#getCellText">getCellText</a></li><li><a href="global.html#getDefAxis">getDefAxis</a></li><li><a href="global.html#getDefChart">getDefChart</a></li><li><a href="global.html#getDefLegend">getDefLegend</a></li><li><a href="global.html#getDefOpt">getDefOpt</a></li><li><a href="global.html#getIdig">getIdig</a></li><li><a href="global.html#getKeyStsSelects">getKeyStsSelects</a></li><li><a href="global.html#getSoilCodeIcon">getSoilCodeIcon</a></li><li><a href="global.html#setLegendLoc">setLegendLoc</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-WPlot2d.html">WPlot2d</a></li><li><a href="module-WSoilColumn.html">WSoilColumn</a></li><li><a href="module-WSoilColumnWithAnchors.html">WSoilColumnWithAnchors</a></li><li><a href="module-WSptLiqAnalysis.html">WSptLiqAnalysis</a></li><li><a href="module-WSptLiqPlotDepth.html">WSptLiqPlotDepth</a></li><li><a href="module-WSptLiqPlotDepths.html">WSptLiqPlotDepths</a></li><li><a href="module-WSptLiqPlotDepthsWithGrades.html">WSptLiqPlotDepthsWithGrades</a></li><li><a href="module-WSptLiqPlotDepthsWithGradesAndTools.html">WSptLiqPlotDepthsWithGradesAndTools</a></li></ul><h3>Global</h3><ul><li><a href="global.html#cvNumCols">cvNumCols</a></li><li><a href="global.html#getCellText">getCellText</a></li><li><a href="global.html#getDefAxis">getDefAxis</a></li><li><a href="global.html#getDefChart">getDefChart</a></li><li><a href="global.html#getDefLegend">getDefLegend</a></li><li><a href="global.html#getDefOpt">getDefOpt</a></li><li><a href="global.html#getIdig">getIdig</a></li><li><a href="global.html#getKeyStsSelects">getKeyStsSelects</a></li><li><a href="global.html#getSoilCodeIcon">getSoilCodeIcon</a></li><li><a href="global.html#getSts">getSts</a></li><li><a href="global.html#setLegendLoc">setLegendLoc</a></li></ul>
     
 </nav>
 
@@ -64,8 +64,11 @@
 <p>表格之欄名(依kpHead顯示上下標)、儲存格(依kpDig取位)與提示框皆經WTableEdit之slot(head-render、cell-render、cell-tooltip)實作，不再使用w-aggrid-vue 2.0.56起已移除之kpHeadRender、kpCellRender、kpCellTooltip設定</p>
 <p>計算結果中來源為文字之數值欄會於顯示文字不變之前提下轉為數值並使用數值過濾器，其餘有值之欄使用文字過濾器；數值過濾比對原值而非依kpDig取位後之顯示值(例如顯示15.275之原值15.274999999999999以15.275過濾不中)</p>
 <p>儲存格值以HTML解析呈現(同既有語意)，rows不得含未經處理之不可信文字；'-err'與'-stateFS'欄之值為HTML實體字串，匯出值與rows插槽亦為實體字串，文字過濾須以實體字串比對</p>
+<p>各輸入之更新：unitSvSvp、kpHead、kpDig、kpTransRowKey、depthTitle、keysOrder以內容比較，內容不變者(例如模板內之字面值隨父層重繪而為新物件)不重新分析，就地改內容者仍重新分析；sptMethodsSelects之內容與上次所給相同者不覆寫使用者之勾選，不同者(含就地改)才同步；rows因數據量大不比較內容，給予新陣列即重新分析，故不可於模板內寫字面值，亦不可以每次重繪皆產生新陣列之運算式給予，否則分析失敗而父層於error事件更新畫面時會反覆分析。同一輪改變多項輸入只分析一次</p>
 <p>分析(含w-geo計算)拋出例外時，不顯示表格與繪圖並於組件內顯示錯誤訊息，同時發出error事件；輸入rows為空時視為尚無數據，不計算亦不視為錯誤</p>
 <p>繪圖參數之勾選：首次分析結果與日後新勾選之液化分析方法，其符合keyParamSelects之參數(-FS、-cmpFS、-PL、-stlTS、-stlIY等)自動勾選並繪圖；取消勾選方法時其參數與圖移除，再次勾選時重新自動勾選；已存在參數之勾選結果維持使用者之選擇，不因分析結果更新而改變</p>
+<p>圖與參數勾選項之順序：土柱在最前、各方法安全係數比較在最後，其間依keysOrder、內建順序(N60、GS、WC、γ、稠度、粒徑、孔隙比與飽和度、應力)，列於此二者之欄位不受rows內欄位先後影響，其餘依分析結果欄位之首見順序；參數勾選區之分組與組內各過濾項之先後另由optionsToolPlot.groupParams決定，同一過濾項符合多個參數者才依此順序</p>
+<p>表格欄位與圖取自分析結果全部列之欄位，第1列缺某欄而其他列有值者仍成欄與出圖；地下水位、PGA等設計條件只取自第1筆</p>
 <p>具名插槽(slot)：'zone-top'為繪圖區上方之資訊區塊，提供作用域參數row0(分析結果第1筆)、rown(分析結果最末筆)、rows(分析結果全部)</p></p></div></div> 
 
 
@@ -85,13 +88,13 @@
         <td>Array</td>
         <td>-</td>
         <td>No</td>
-        <td>輸入可供勾選之液化分析方法字串陣列，預設['sptSeed','sptHBF2012','sptHBF2017','sptNCEER','sptNJRA1996','sptNJRA2017','sptTY']</td>
+        <td>輸入可供勾選之液化分析方法字串陣列，預設['sptSeed','sptHBF2012','sptHBF2017','sptNCEER','sptJRA1996','sptJRA2017','sptTY']</td>
     </tr><tr>
         <td><code>sptMethodsSelects</code></td>
         <td>Array</td>
         <td>-</td>
         <td>No</td>
-        <td>輸入已勾選之液化分析方法字串陣列，可使用.sync雙向綁定，預設['sptHBF2017','sptNJRA2017']</td>
+        <td>輸入已勾選之液化分析方法字串陣列，可使用.sync雙向綁定，內容與上次所給相同者維持使用者之勾選，預設['sptHBF2017','sptJRA2017']</td>
     </tr><tr>
         <td><code>unitSvSvp</code></td>
         <td>String</td>
@@ -103,7 +106,7 @@
         <td>Array</td>
         <td><code>[]</code></td>
         <td>No</td>
-        <td>輸入各深度之土層與試驗數據物件陣列，預設[]</td>
+        <td>輸入各深度之土層與試驗數據物件陣列，給予新陣列即重新分析，不可於模板內寫字面值或每次重繪皆產生新陣列，預設[]</td>
     </tr><tr>
         <td><code>kpTransRowKey</code></td>
         <td>Object</td>
@@ -115,7 +118,7 @@
         <td>Object</td>
         <td>-</td>
         <td>No</td>
-        <td>輸入分析用欄位key對應表格標題與繪圖軸標題之物件，值可使用底線與上下標語法，並可使用'{unitSvSvp}'標記代表應力單位，預設已提供PGA、depth、waterLevel、WC、PI、FC、γ、σ等對照</td>
+        <td>輸入分析用欄位key對應表格標題與繪圖軸標題之物件，值可使用底線與上下標語法，並可使用'{unitSvSvp}'標記代表應力單位，各標題(無對應者為欄位key)須彼此相異且不得為'Geolayer'或'All-cmpFS'，預設已提供PGA、depth、waterLevel、WC、PI、FC、γ、σ等對照</td>
     </tr><tr>
         <td><code>kpDig</code></td>
         <td>Object</td>
@@ -128,6 +131,12 @@
         <td>-</td>
         <td>No</td>
         <td>輸入預設勾選繪圖參數之過濾設定物件陣列，套用於首次出現與日後新出現之參數(例如新勾選液化分析方法後其-FS、-PL、-stlTS、-stlIY等)，已出現參數之勾選結果不因此改變，物件可給予keyFull(需完全相同)或keyPart(需部份含有)，預設已提供Geolayer、N60、FC(%)、-FS、-cmpFS、-PL、-stl等過濾</td>
+    </tr><tr>
+        <td><code>keysOrder</code></td>
+        <td>Array</td>
+        <td><code>[]</code></td>
+        <td>No</td>
+        <td>輸入優先排列之分析用欄位key(kpTransRowKey轉換後)字串陣列，以欄位key而非kpHead之標題比對，未列者依內建順序，不存在之欄位略過，預設[]</td>
     </tr><tr>
         <td><code>depthTitle</code></td>
         <td>String</td>
@@ -186,6 +195,16 @@
     </tr>
     </thead>
     <tbody><tr>
+        <td><code>settingsTrans</code></td>
+        <td>Object</td>
+        <td>-</td>
+        <td>儲存內部使用之分析設定物件，含unitSvSvp、kpHead、kpDig、kpTransRowKey、depthTitle、keysOrder，為使用端所給內容之複本，內容改變時才更新</td>
+    </tr><tr>
+        <td><code>rowsTrans</code></td>
+        <td>Array</td>
+        <td>-</td>
+        <td>儲存內部使用之輸入數據物件陣列</td>
+    </tr><tr>
         <td><code>sptMethodsSelectsTrans</code></td>
         <td>Array</td>
         <td>-</td>
@@ -200,11 +219,6 @@
         <td>Number</td>
         <td>-</td>
         <td>儲存數據表格高度數字，單位px</td>
-    </tr><tr>
-        <td><code>rowsTrans</code></td>
-        <td>Array</td>
-        <td>-</td>
-        <td>儲存內部使用之輸入數據物件陣列</td>
     </tr><tr>
         <td><code>optTable</code></td>
         <td>Object</td>
@@ -331,8 +345,11 @@
 <p>表格之欄名(依kpHead顯示上下標)、儲存格(依kpDig取位)與提示框皆經WTableEdit之slot(head-render、cell-render、cell-tooltip)實作，不再使用w-aggrid-vue 2.0.56起已移除之kpHeadRender、kpCellRender、kpCellTooltip設定</p>
 <p>計算結果中來源為文字之數值欄會於顯示文字不變之前提下轉為數值並使用數值過濾器，其餘有值之欄使用文字過濾器；數值過濾比對原值而非依kpDig取位後之顯示值(例如顯示15.275之原值15.274999999999999以15.275過濾不中)</p>
 <p>儲存格值以HTML解析呈現(同既有語意)，rows不得含未經處理之不可信文字；'-err'與'-stateFS'欄之值為HTML實體字串，匯出值與rows插槽亦為實體字串，文字過濾須以實體字串比對</p>
+<p>各輸入之更新：unitSvSvp、kpHead、kpDig、kpTransRowKey、depthTitle、keysOrder以內容比較，內容不變者(例如模板內之字面值隨父層重繪而為新物件)不重新分析，就地改內容者仍重新分析；sptMethodsSelects之內容與上次所給相同者不覆寫使用者之勾選，不同者(含就地改)才同步；rows因數據量大不比較內容，給予新陣列即重新分析，故不可於模板內寫字面值，亦不可以每次重繪皆產生新陣列之運算式給予，否則分析失敗而父層於error事件更新畫面時會反覆分析。同一輪改變多項輸入只分析一次</p>
 <p>分析(含w-geo計算)拋出例外時，不顯示表格與繪圖並於組件內顯示錯誤訊息，同時發出error事件；輸入rows為空時視為尚無數據，不計算亦不視為錯誤</p>
 <p>繪圖參數之勾選：首次分析結果與日後新勾選之液化分析方法，其符合keyParamSelects之參數(-FS、-cmpFS、-PL、-stlTS、-stlIY等)自動勾選並繪圖；取消勾選方法時其參數與圖移除，再次勾選時重新自動勾選；已存在參數之勾選結果維持使用者之選擇，不因分析結果更新而改變</p>
+<p>圖與參數勾選項之順序：土柱在最前、各方法安全係數比較在最後，其間依keysOrder、內建順序(N60、GS、WC、γ、稠度、粒徑、孔隙比與飽和度、應力)，列於此二者之欄位不受rows內欄位先後影響，其餘依分析結果欄位之首見順序；參數勾選區之分組與組內各過濾項之先後另由optionsToolPlot.groupParams決定，同一過濾項符合多個參數者才依此順序</p>
+<p>表格欄位與圖取自分析結果全部列之欄位，第1列缺某欄而其他列有值者仍成欄與出圖；地下水位、PGA等設計條件只取自第1筆</p>
 <p>具名插槽(slot)：'zone-top'為繪圖區上方之資訊區塊，提供作用域參數row0(分析結果第1筆)、rown(分析結果最末筆)、rows(分析結果全部)</p></p></div></div> 
 
 
@@ -352,13 +369,13 @@
         <td>Array</td>
         <td>-</td>
         <td>No</td>
-        <td>輸入可供勾選之液化分析方法字串陣列，預設['sptSeed','sptHBF2012','sptHBF2017','sptNCEER','sptNJRA1996','sptNJRA2017','sptTY']</td>
+        <td>輸入可供勾選之液化分析方法字串陣列，預設['sptSeed','sptHBF2012','sptHBF2017','sptNCEER','sptJRA1996','sptJRA2017','sptTY']</td>
     </tr><tr>
         <td><code>sptMethodsSelects</code></td>
         <td>Array</td>
         <td>-</td>
         <td>No</td>
-        <td>輸入已勾選之液化分析方法字串陣列，可使用.sync雙向綁定，預設['sptHBF2017','sptNJRA2017']</td>
+        <td>輸入已勾選之液化分析方法字串陣列，可使用.sync雙向綁定，內容與上次所給相同者維持使用者之勾選，預設['sptHBF2017','sptJRA2017']</td>
     </tr><tr>
         <td><code>unitSvSvp</code></td>
         <td>String</td>
@@ -370,7 +387,7 @@
         <td>Array</td>
         <td><code>[]</code></td>
         <td>No</td>
-        <td>輸入各深度之土層與試驗數據物件陣列，預設[]</td>
+        <td>輸入各深度之土層與試驗數據物件陣列，給予新陣列即重新分析，不可於模板內寫字面值或每次重繪皆產生新陣列，預設[]</td>
     </tr><tr>
         <td><code>kpTransRowKey</code></td>
         <td>Object</td>
@@ -382,7 +399,7 @@
         <td>Object</td>
         <td>-</td>
         <td>No</td>
-        <td>輸入分析用欄位key對應表格標題與繪圖軸標題之物件，值可使用底線與上下標語法，並可使用'{unitSvSvp}'標記代表應力單位，預設已提供PGA、depth、waterLevel、WC、PI、FC、γ、σ等對照</td>
+        <td>輸入分析用欄位key對應表格標題與繪圖軸標題之物件，值可使用底線與上下標語法，並可使用'{unitSvSvp}'標記代表應力單位，各標題(無對應者為欄位key)須彼此相異且不得為'Geolayer'或'All-cmpFS'，預設已提供PGA、depth、waterLevel、WC、PI、FC、γ、σ等對照</td>
     </tr><tr>
         <td><code>kpDig</code></td>
         <td>Object</td>
@@ -395,6 +412,12 @@
         <td>-</td>
         <td>No</td>
         <td>輸入預設勾選繪圖參數之過濾設定物件陣列，套用於首次出現與日後新出現之參數(例如新勾選液化分析方法後其-FS、-PL、-stlTS、-stlIY等)，已出現參數之勾選結果不因此改變，物件可給予keyFull(需完全相同)或keyPart(需部份含有)，預設已提供Geolayer、N60、FC(%)、-FS、-cmpFS、-PL、-stl等過濾</td>
+    </tr><tr>
+        <td><code>keysOrder</code></td>
+        <td>Array</td>
+        <td><code>[]</code></td>
+        <td>No</td>
+        <td>輸入優先排列之分析用欄位key(kpTransRowKey轉換後)字串陣列，以欄位key而非kpHead之標題比對，未列者依內建順序，不存在之欄位略過，預設[]</td>
     </tr><tr>
         <td><code>depthTitle</code></td>
         <td>String</td>
@@ -453,6 +476,16 @@
     </tr>
     </thead>
     <tbody><tr>
+        <td><code>settingsTrans</code></td>
+        <td>Object</td>
+        <td>-</td>
+        <td>儲存內部使用之分析設定物件，含unitSvSvp、kpHead、kpDig、kpTransRowKey、depthTitle、keysOrder，為使用端所給內容之複本，內容改變時才更新</td>
+    </tr><tr>
+        <td><code>rowsTrans</code></td>
+        <td>Array</td>
+        <td>-</td>
+        <td>儲存內部使用之輸入數據物件陣列</td>
+    </tr><tr>
         <td><code>sptMethodsSelectsTrans</code></td>
         <td>Array</td>
         <td>-</td>
@@ -467,11 +500,6 @@
         <td>Number</td>
         <td>-</td>
         <td>儲存數據表格高度數字，單位px</td>
-    </tr><tr>
-        <td><code>rowsTrans</code></td>
-        <td>Array</td>
-        <td>-</td>
-        <td>儲存內部使用之輸入數據物件陣列</td>
     </tr><tr>
         <td><code>optTable</code></td>
         <td>Object</td>
@@ -683,7 +711,7 @@
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Thu Dec 24 2026 04:32:09 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Sat Dec 26 2026 17:17:33 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
 </footer>
 
 <script>prettyPrint();</script>

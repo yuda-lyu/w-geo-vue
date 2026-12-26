@@ -72,8 +72,10 @@ export function pageUrl(name) {
 
 //openPage, 每案例一個新瀏覽器與新頁面(launchBrowser 六旗標), 收集 console 與 pageerror; initRows/initMethods 為載入前設定之首次掛載資料與分析方法勾選
 //rows 為 null 時不設定(元件以空列掛載); 有給時於開頁後經 __vm 設定(setup, 非 act)並等表格靜止
+//initMethods 未給用宿主頁之預設, 給 null 則不傳 sptMethodsSelects 而取元件預設; initProps 為另傳給元件之 props
+//initHost 為 { template, data }, 以自訂模板與資料作為父元件(此時 initMethods、initProps 只在模板有用到時生效)
 export async function openPage(opt = {}) {
-    let { viewport = VIEWPORT, rows = null, waitTable = true, initRows = null, initMethods = null } = opt
+    let { viewport = VIEWPORT, rows = null, waitTable = true, initRows = null, initMethods, initProps = null, initHost = null } = opt
     let browser = await launchBrowser()
     let ctx = {
         browser,
@@ -94,10 +96,20 @@ export async function openPage(opt = {}) {
                 window.__initRows = rs
             }, initRows)
         }
-        if (initMethods) {
+        if (initMethods !== undefined) {
             await page.addInitScript((ms) => {
                 window.__initMethods = ms
             }, initMethods)
+        }
+        if (initProps) {
+            await page.addInitScript((ps) => {
+                window.__initProps = ps
+            }, initProps)
+        }
+        if (initHost) {
+            await page.addInitScript((h) => {
+                window.__initHost = h
+            }, initHost)
         }
         await page.goto(pageUrl('liq-analysis.html'))
         await page.waitForFunction(() => !!window.__vm, null, { timeout: 30000 })

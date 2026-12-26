@@ -1,9 +1,10 @@
 <template>
     <div
         :style="``"
+        :changeSettings="changeSettings"
         :changeRows="changeRows"
-        :changeRowsTrans="changeRowsTrans"
         :changeSptMethodsSelects="changeSptMethodsSelects"
+        :changeRowsTrans="changeRowsTrans"
         :changeStsAndKeyParamSelects="changeStsAndKeyParamSelects"
     >
 
@@ -149,8 +150,8 @@ import each from 'lodash-es/each.js'
 import map from 'lodash-es/map.js'
 import size from 'lodash-es/size.js'
 import cloneDeep from 'lodash-es/cloneDeep.js'
+import isEqual from 'lodash-es/isEqual.js'
 import cstr from 'wsemi/src/cstr.mjs'
-import haskey from 'wsemi/src/haskey.mjs'
 import WIcon from 'w-component-vue/src/components/WIcon.vue'
 import WCheckbox from 'w-component-vue/src/components/WCheckbox.vue'
 import WTableEdit from 'w-table-vue/src/components/WTableEdit.vue'
@@ -160,6 +161,7 @@ import getCellText from '../js/getCellText.mjs'
 import getIdig from '../js/getIdig.mjs'
 import getKeyStsSelects from '../js/getKeyStsSelects.mjs'
 import anaSptLiq, { isLongTextKey } from '../js/anaSptLiq.mjs'
+import transRowsKey from '../js/transRowsKey.mjs'
 import getENum from '../js/getENum.mjs'
 
 
@@ -176,20 +178,27 @@ import getENum from '../js/getENum.mjs'
  *
  * 儲存格值以HTML解析呈現(同既有語意)，rows不得含未經處理之不可信文字；'-err'與'-stateFS'欄之值為HTML實體字串，匯出值與rows插槽亦為實體字串，文字過濾須以實體字串比對
  *
+ * 各輸入之更新：unitSvSvp、kpHead、kpDig、kpTransRowKey、depthTitle、keysOrder以內容比較，內容不變者(例如模板內之字面值隨父層重繪而為新物件)不重新分析，就地改內容者仍重新分析；sptMethodsSelects之內容與上次所給相同者不覆寫使用者之勾選，不同者(含就地改)才同步；rows因數據量大不比較內容，給予新陣列即重新分析，故不可於模板內寫字面值，亦不可以每次重繪皆產生新陣列之運算式給予，否則分析失敗而父層於error事件更新畫面時會反覆分析。同一輪改變多項輸入只分析一次
+ *
  * 分析(含w-geo計算)拋出例外時，不顯示表格與繪圖並於組件內顯示錯誤訊息，同時發出error事件；輸入rows為空時視為尚無數據，不計算亦不視為錯誤
  *
  * 繪圖參數之勾選：首次分析結果與日後新勾選之液化分析方法，其符合keyParamSelects之參數(-FS、-cmpFS、-PL、-stlTS、-stlIY等)自動勾選並繪圖；取消勾選方法時其參數與圖移除，再次勾選時重新自動勾選；已存在參數之勾選結果維持使用者之選擇，不因分析結果更新而改變
  *
+ * 圖與參數勾選項之順序：土柱在最前、各方法安全係數比較在最後，其間依keysOrder、內建順序(N60、GS、WC、γ、稠度、粒徑、孔隙比與飽和度、應力)，列於此二者之欄位不受rows內欄位先後影響，其餘依分析結果欄位之首見順序；參數勾選區之分組與組內各過濾項之先後另由optionsToolPlot.groupParams決定，同一過濾項符合多個參數者才依此順序
+ *
+ * 表格欄位與圖取自分析結果全部列之欄位，第1列缺某欄而其他列有值者仍成欄與出圖；地下水位、PGA等設計條件只取自第1筆
+ *
  * 具名插槽(slot)：'zone-top'為繪圖區上方之資訊區塊，提供作用域參數row0(分析結果第1筆)、rown(分析結果最末筆)、rows(分析結果全部)
  *
- * @vue-prop {Array} [sptMethods] 輸入可供勾選之液化分析方法字串陣列，預設['sptSeed','sptHBF2012','sptHBF2017','sptNCEER','sptNJRA1996','sptNJRA2017','sptTY']
- * @vue-prop {Array} [sptMethodsSelects] 輸入已勾選之液化分析方法字串陣列，可使用.sync雙向綁定，預設['sptHBF2017','sptNJRA2017']
+ * @vue-prop {Array} [sptMethods] 輸入可供勾選之液化分析方法字串陣列，預設['sptSeed','sptHBF2012','sptHBF2017','sptNCEER','sptJRA1996','sptJRA2017','sptTY']
+ * @vue-prop {Array} [sptMethodsSelects] 輸入已勾選之液化分析方法字串陣列，可使用.sync雙向綁定，內容與上次所給相同者維持使用者之勾選，預設['sptHBF2017','sptJRA2017']
  * @vue-prop {String} [unitSvSvp='MPa'] 輸入應力單位字串，供取代kpHead內之'{unitSvSvp}'標記，預設'MPa'
- * @vue-prop {Array} [rows=[]] 輸入各深度之土層與試驗數據物件陣列，預設[]
+ * @vue-prop {Array} [rows=[]] 輸入各深度之土層與試驗數據物件陣列，給予新陣列即重新分析，不可於模板內寫字面值或每次重繪皆產生新陣列，預設[]
  * @vue-prop {Object} [kpTransRowKey] 輸入rows各欄位key之轉換對照物件，key為輸入資料欄位key，值為分析用欄位key，預設已提供SPTN、Gt_dry、Gt_sat、ctFine、code、USCS等對照
- * @vue-prop {Object} [kpHead] 輸入分析用欄位key對應表格標題與繪圖軸標題之物件，值可使用底線與上下標語法，並可使用'{unitSvSvp}'標記代表應力單位，預設已提供PGA、depth、waterLevel、WC、PI、FC、γ、σ等對照
+ * @vue-prop {Object} [kpHead] 輸入分析用欄位key對應表格標題與繪圖軸標題之物件，值可使用底線與上下標語法，並可使用'{unitSvSvp}'標記代表應力單位，各標題(無對應者為欄位key)須彼此相異且不得為'Geolayer'或'All-cmpFS'，預設已提供PGA、depth、waterLevel、WC、PI、FC、γ、σ等對照
  * @vue-prop {Object} [kpDig] 輸入分析用欄位key對應表格數值取用小數點位數之物件，預設已提供depth、N60、WC、γ、σ、D10等對照
  * @vue-prop {Array} [keyParamSelects] 輸入預設勾選繪圖參數之過濾設定物件陣列，套用於首次出現與日後新出現之參數(例如新勾選液化分析方法後其-FS、-PL、-stlTS、-stlIY等)，已出現參數之勾選結果不因此改變，物件可給予keyFull(需完全相同)或keyPart(需部份含有)，預設已提供Geolayer、N60、FC(%)、-FS、-cmpFS、-PL、-stl等過濾
+ * @vue-prop {Array} [keysOrder=[]] 輸入優先排列之分析用欄位key(kpTransRowKey轉換後)字串陣列，以欄位key而非kpHead之標題比對，未列者依內建順序，不存在之欄位略過，預設[]
  * @vue-prop {String} [depthTitle='Depth(m)'] 輸入繪圖深度軸標題字串，預設'Depth(m)'
  * @vue-prop {Object} [optionsPic={}] 輸入繪圖設定物件，鍵值同WSptLiqPlotDepthsWithGradesAndTools之optionsPic並向下傳遞，預設{}
  * @vue-prop {Object} [optionsTable={}] 輸入提供組件WTableEdit之額外參數物件，預設{}
@@ -197,10 +206,11 @@ import getENum from '../js/getENum.mjs'
  * @vue-prop {Object} [optionsMethodData={}] 輸入標題文字設定物件，預設{}
  * @vue-prop {String} [optionsMethodData.textMethods='Methods'] 輸入分析方法勾選區標題字串，預設'Methods'
  * @vue-prop {String} [optionsMethodData.textTable='Table data'] 輸入數據表格區標題字串，預設'Table data'
+ * @vue-data {Object} settingsTrans 儲存內部使用之分析設定物件，含unitSvSvp、kpHead、kpDig、kpTransRowKey、depthTitle、keysOrder，為使用端所給內容之複本，內容改變時才更新
+ * @vue-data {Array} rowsTrans 儲存內部使用之輸入數據物件陣列
  * @vue-data {Array} sptMethodsSelectsTrans 儲存內部使用之已勾選液化分析方法字串陣列
  * @vue-data {Object} kpMehtodSelect 儲存液化分析方法對應是否勾選物件
  * @vue-data {Number} heightTable 儲存數據表格高度數字，單位px
- * @vue-data {Array} rowsTrans 儲存內部使用之輸入數據物件陣列
  * @vue-data {Object} optTable 儲存供WTableEdit使用之表格設定物件，其列為已將文字數值欄轉為數值之列
  * @vue-data {Array} rowsAna 儲存液化分析結果之數據物件陣列(未轉型，供rowsResult與zone-top插槽使用)
  * @vue-data {Array} sts 儲存分析結果各參數之繪圖狀態物件陣列
@@ -235,8 +245,8 @@ export default {
                     'sptHBF2012',
                     'sptHBF2017',
                     'sptNCEER',
-                    'sptNJRA1996',
-                    'sptNJRA2017',
+                    'sptJRA1996',
+                    'sptJRA2017',
                     'sptTY',
                 ]
             },
@@ -246,7 +256,7 @@ export default {
             default: () => {
                 return [
                     'sptHBF2017',
-                    'sptNJRA2017',
+                    'sptJRA2017',
                 ]
             },
         },
@@ -374,6 +384,10 @@ export default {
                 ]
             },
         },
+        keysOrder: {
+            type: Array,
+            default: () => [],
+        },
         depthTitle: {
             type: String,
             default: 'Depth(m)',
@@ -403,12 +417,13 @@ export default {
 
             // dbc: debounce(),
 
-            sptMethodsSelectsTrans: this.sptMethodsSelects, //以prop為初值, 使首次渲染時之分析即用實際勾選之方法, 不先以空陣列分析一次再重算(分析失敗時會重複發出error事件)
+            //分析只讀下列內部欄位, 於首次渲染及使用端改變時由各computed先存入, 分析(changeRowsTrans)最後執行
+            settingsTrans: {},
+            rowsTrans: [],
+            sptMethodsSelectsTrans: [],
             kpMehtodSelect: {},
 
             heightTable: 400,
-
-            rowsTrans: [],
 
             optTable: {},
 
@@ -422,13 +437,77 @@ export default {
 
         }
     },
+    created: function() {
+        let vo = this
+
+        //供computed比對內容之非響應式紀錄; 刻意不放入data, 否則computed會因自己寫入之欄位而再次觸發
+        vo.settingsGiven = null //使用端上次所給之分析設定
+        vo.methodsGiven = null //使用端上次所給之方法勾選
+        vo.methodsNow = null //目前之方法勾選(同sptMethodsSelectsTrans)
+    },
     computed: {
+
+        //以下4個computed依template內之先後執行: 設定、rows與方法先存入內部欄位, 分析最後執行, 使同一輪改變多項輸入時只以全部新值分析一次
+
+        changeSettings: function() {
+            let vo = this
+
+            //settings, 取複本: 逐層讀取使就地改內容亦觸發, 且上次所給者不隨使用端就地改變
+            let settings = cloneDeep({
+                unitSvSvp: vo.unitSvSvp,
+                kpHead: vo.kpHead,
+                kpDig: vo.kpDig,
+                kpTransRowKey: vo.kpTransRowKey,
+                depthTitle: vo.depthTitle,
+                keysOrder: vo.keysOrder,
+            })
+
+            //check, 使用端於模板內寫字面值時每次重繪皆為新物件, 內容同上次者不寫入, 不重新分析
+            if (isEqual(settings, vo.settingsGiven)) {
+                return ''
+            }
+
+            //save, 凍結使其不轉為響應式
+            vo.settingsGiven = settings
+            vo.settingsTrans = Object.freeze(settings)
+
+            return ''
+        },
 
         changeRows: function() {
             let vo = this
 
-            //save
+            //save, 列數可能很多故不比對內容, 給予新陣列即重新分析
             vo.rowsTrans = vo.rows
+
+            return ''
+        },
+
+        changeSptMethodsSelects: function() {
+            let vo = this
+
+            //ms, 取複本: 理由同changeSettings
+            let ms = cloneDeep(vo.sptMethodsSelects)
+
+            //check, 內容同上次所給者(例如模板內之字面值)維持使用者之勾選
+            if (isEqual(ms, vo.methodsGiven)) {
+                return ''
+            }
+            vo.methodsGiven = ms
+
+            //check, 內容同目前勾選者(使用端以.sync寫回)不須更新
+            if (isEqual(ms, vo.methodsNow)) {
+                return ''
+            }
+
+            //kpMehtodSelect
+            let kpMehtodSelect = {}
+            each(ms, (m) => {
+                kpMehtodSelect[m] = true
+            })
+
+            //saveMethods
+            vo.saveMethods(ms, kpMehtodSelect)
 
             return ''
         },
@@ -441,22 +520,6 @@ export default {
 
             //analysis
             vo.analysis(rowsTrans)
-
-            return ''
-        },
-
-        changeSptMethodsSelects: function() {
-            let vo = this
-
-            //kpMehtodSelect
-            let kpMehtodSelect = {}
-            each(vo.sptMethodsSelects, (m) => {
-                kpMehtodSelect[m] = true
-            })
-
-            //save
-            vo.sptMethodsSelectsTrans = vo.sptMethodsSelects
-            vo.kpMehtodSelect = kpMehtodSelect
 
             return ''
         },
@@ -522,10 +585,11 @@ export default {
 
         useKpHead: function() {
             let vo = this
+            let { kpHead, unitSvSvp } = vo.settingsTrans
             let kp = {}
-            each(vo.kpHead, (v, k) => {
+            each(kpHead, (v, k) => {
                 if (v.indexOf('{unitSvSvp}') >= 0) {
-                    v = v.replaceAll('{unitSvSvp}', vo.unitSvSvp)
+                    v = v.replaceAll('{unitSvSvp}', unitSvSvp)
                 }
                 kp[k] = spc2html(v)
             })
@@ -586,6 +650,8 @@ export default {
             let rowsIn = vo.rowsTrans
             // console.log('rowsIn', cloneDeep(rowsIn))
 
+            let { unitSvSvp, kpDig, kpTransRowKey, depthTitle, keysOrder } = vo.settingsTrans
+
             //無數據(使用端資料載入前之常態)不算錯誤, 不進行計算
             if (size(rowsIn) === 0) {
                 vo.optTable = {}
@@ -596,16 +662,7 @@ export default {
             }
 
             //kpTransRowKey
-            rowsIn = map(rowsIn, (row) => {
-                let r = {}
-                each(row, (v, k) => {
-                    if (haskey(vo.kpTransRowKey, k)) {
-                        k = vo.kpTransRowKey[k]
-                    }
-                    r[k] = v
-                })
-                return r
-            })
+            rowsIn = transRowsKey(rowsIn, kpTransRowKey)
             // console.log('rowsIn(kpTransRowKey)', cloneDeep(rowsIn))
 
             //waterLevel, 依序以waterLevel、waterLevelUsual、waterLevelDesign之有效值覆蓋
@@ -656,12 +713,13 @@ export default {
                 // waterLevelDesign: vo.waterLevelDesign,
                 // PGA: vo.PGA,
                 // Mw: vo.Mw,
-                unitSvSvp: vo.unitSvSvp,
+                unitSvSvp,
                 methods: vo.sptMethodsSelectsTrans,
                 kpHead: vo.useKpHead,
-                kpDig: vo.kpDig,
-                depthTitle: vo.depthTitle,
+                kpDig,
+                depthTitle,
                 geolayerWaterLevel: waterLevel, //由rows[0]取得
+                keysOrder,
             }
             // console.log('opt', opt)
 
@@ -692,7 +750,7 @@ export default {
             let vo = this
 
             //idig, kpDig內有給予該欄位小數位數時取位
-            let idig = getIdig(vo.kpDig, k)
+            let idig = getIdig(vo.settingsTrans.kpDig, k)
 
             //getCellText, 輸出供v-html使用, -err與-stateFS欄之值已於分析時escapeHTML, 故顯示為原字元
             return getCellText(v, idig)
@@ -717,6 +775,14 @@ export default {
             return b
         },
 
+        //saveMethods, 方法勾選之唯一寫入處
+        saveMethods: function(ms, kpMehtodSelect) {
+            let vo = this
+            vo.methodsNow = ms
+            vo.sptMethodsSelectsTrans = ms
+            vo.kpMehtodSelect = kpMehtodSelect
+        },
+
         modifyMethodCheck: function(m, b) {
             // console.log('methods modifyMethodCheck', m, b)
 
@@ -736,14 +802,13 @@ export default {
                 }
             })
 
-            //update
-            vo.sptMethodsSelectsTrans = sptMethodsSelects
-            vo.kpMehtodSelect = kpMehtodSelect
+            //saveMethods
+            vo.saveMethods(sptMethodsSelects, kpMehtodSelect)
             // console.log('sptMethodsSelects', sptMethodsSelects)
             // console.log('kpMehtodSelect', kpMehtodSelect)
 
-            //emit
-            vo.$emit('update:sptMethodsSelects', sptMethodsSelects)
+            //emit, 給予複本, 使用端日後就地改動不影響內部
+            vo.$emit('update:sptMethodsSelects', [...sptMethodsSelects])
 
         },
 

@@ -4,8 +4,8 @@ import getENum from './getENum.mjs'
 
 
 //getLevelsAndValue, 依分級設定grade(n為分級數, tv0~為各級門檻, c0~顏色, l0~文字)與數值v, 回傳由高至低之各級levels與供WLevelGrade定位箭頭之value
-//門檻與v皆須為有效數字, 通過者轉為number後才比較: 上下限皆有效者取中點; 上限無效者為開放區間(v>=low); 下限無效者該級不落入任何值
-//range與low、up照原輸入值供顯示, 箭頭定位另用vLow、vUp(數值); v無效時value回NaN, 使WLevelGrade不顯示箭頭(其null會視為0)
+//門檻與v皆須為有效數字, 通過者轉為number後才比較: 上下限皆有效者取中點; 上限無效者為開放區間(v>=low); 下限無效者該級不落入任何值; 不屬任何級(含低於全部門檻)時value為null
+//range與low、up照原輸入值供顯示, 箭頭定位另用vLow、vUp(數值); v無效時value回NaN; value為null或NaN時WLevelGrade皆不顯示箭頭
 function getLevelsAndValue(grade, v) {
 
     //x, v之有效數值, 無效為null
@@ -34,7 +34,7 @@ function getLevelsAndValue(grade, v) {
             range = `>${low}`
         }
 
-        //vLow, vUp, 下限無效時給予永不成立之區間(WLevelGrade對非數字之上下限會視為0)
+        //vLow, vUp, 下限無效時給予永不成立之區間
         let vLow = Number.MAX_VALUE
         let vUp = -Number.MAX_VALUE
         if (nLow !== null) {

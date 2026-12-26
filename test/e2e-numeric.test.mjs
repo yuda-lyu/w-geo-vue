@@ -164,6 +164,42 @@ describe('e2e-numeric', function() {
     })
 
 
+    //E2E-116 R07: 起訖深度無效之土層不畫; mergeSameLayers 不得把有效土層併入無效之層界而一起消失
+    it('WSoilColumn 層界無效之土層不畫, 合併同層時不影響相鄰之有效土層', async function() {
+        const layer = (depthStart, depthEnd, legendCode) => ({ depthStart, depthEnd, description: `L${legendCode}`, legendCode })
+        //繪圖高400對深度0~8, 每單位深度50px; 土層區塊為有背景圖之元素
+        const blocksOf = async (items, mergeSameLayers) => {
+            let r = null
+            await mount('w-soil-column', { items, mergeSameLayers, depthMin: 0, depthMax: 8, height: 400, paddingStyle: { top: 0, right: 0, bottom: 0, left: 60 } }, hasDiv, async ({ page }) => {
+                r = await page.evaluate(() => {
+                    let top = document.querySelector('#app').getBoundingClientRect().top
+                    return Array.from(document.querySelectorAll('#app div'))
+                        .filter((e) => e.style.backgroundImage.includes('data:image'))
+                        .map((e) => e.getBoundingClientRect())
+                        .map((b) => [Math.round((b.top - top) / 50), Math.round((b.bottom - top) / 50)])
+                })
+            })
+            return r
+        }
+        let top = layer(0, 2, '106')
+        let bottom = layer(6, 8, '105')
+        //[說明, 各層, 不合併時畫出之區塊, 合併時畫出之區塊]
+        let cases = [
+            ['皆有效', [top, layer(2, 4, '227'), layer('4', '6', '227'), bottom], [[0, 2], [2, 4], [4, 6], [6, 8]], [[0, 2], [2, 6], [6, 8]]],
+            ['前層起深無效', [top, layer('NP', 4, '227'), layer(4, 6, '227'), bottom], [[0, 2], [4, 6], [6, 8]], [[0, 2], [4, 6], [6, 8]]],
+            ['後層訖深無效', [top, layer(2, 4, '227'), layer(4, '0x10', '227'), bottom], [[0, 2], [2, 4], [6, 8]], [[0, 2], [2, 4], [6, 8]]],
+            //無效層界在兩層相接之內側: 併入會使有效土層延伸到無效層之範圍
+            ['首層訖深無效', [layer(0, 'NP', '227'), layer(2, 4, '227')], [[2, 4]], [[2, 4]]],
+            ['末層起深無效', [layer(4, 6, '227'), layer('NP', 8, '227')], [[4, 6]], [[4, 6]]],
+            ['中間整層無效', [layer(0, 2, '227'), layer('NP', 'NP', '227'), layer(4, 6, '227')], [[0, 2], [4, 6]], [[0, 2], [4, 6]]],
+            ['中間兩層內側無效', [layer(0, 2, '227'), layer('NP', 3, '227'), layer(3, 'NP', '227'), layer(6, 8, '227')], [[0, 2], [6, 8]], [[0, 2], [6, 8]]],
+        ]
+        let real = []
+        for (let [label, items] of cases) real.push([label, await blocksOf(items, false), await blocksOf(items, true)])
+        assert.deepStrictEqual(real, cases.map(([label, , plain, merged]) => [label, plain, merged])) //一次比對, 失敗時各案皆列出
+    })
+
+
     //E2E-103 R07: WSoilColumnWithAnchors 指標深度非有效數字者視為地表指標, 有效字串依深度定位
     it('WSoilColumnWithAnchors 指標深度判定', async function() {
         let items = [{ depthStart: 0, depthEnd: 20, description: 'Clay', legendCode: '106' }]
@@ -248,6 +284,44 @@ describe('e2e-numeric', function() {
             let text = await page.evaluate(() => document.querySelector('#app').innerText)
             assert.match(text, /PL =\s*(\n|$)/, '標題之值為空')
         })
+    })
+
+
+    //E2E-117 R07: 值有效而低於全部門檻時不屬任何級, 不得指到最低級; 最低級含 0, 使「不屬任何級」被當成 0 之缺陷得以轉紅
+    it('WSptLiqPlotDepthsWithGrades 值低於全部門檻時無箭頭', async function() {
+        let kpGrade = { '-PL': { title: 'PL', valueDig: 2, n: 1, tv0: 0, tv1: 5, c0: 'green', c1: 'red', l0: '(A)', l1: '(B)' } }
+        const arrowOf = async (v) => {
+            let r = null
+            let sts = [{ key: 'a-PL', valueTitle: 'PL', depthTitle: 'Depth(m)', depthMin: 0, depthMax: 4, plotType: 'line+marker', item: { name: 'a-PL', data: [[1, v]] } }]
+            await mount('w-spt-liq-plot-depths-with-grades', { sts, optionsPic: { kpGrade } }, () => !!document.querySelector('table tbody tr'), async ({ page }) => {
+                assert.match(await page.evaluate(() => document.querySelector('#app').innerText), new RegExp(`PL = ${v}\\.00`), '標題照顯示其值')
+                r = await arrowText(page)
+            })
+            return r
+        }
+        assert.strictEqual(await arrowOf(3), '(A)')
+        assert.strictEqual(await arrowOf(0), '(A)')
+        assert.strictEqual(await arrowOf(-1), null)
+        assert.strictEqual(await arrowOf(-20), null)
+    })
+
+
+    //E2E-118 R07: 全部列皆無有效層界時, getSts 之 depthMin、depthMax 為 null, 圖與未給者相同(深度軸由資料自動決定)
+    it('WSptLiqPlotDepths 無有效層界時深度軸同未給', async function() {
+        let sts = getSts(rowsValid().map((r) => ({ ...r, 'depthStart': 'NP', 'depthEnd': '', 'a-FS': 1.5 })), {}, 'Depth(m)', 240, 1)
+        assert.deepStrictEqual(sts.map((s) => [s.key, s.depthMin, s.depthMax]), [['Geolayer', undefined, undefined], ['N60', null, null], ['a-PL', null, null], ['legendCode', null, null], ['a-FS', null, null], ['All-cmpFS', null, null]])
+        await mount('w-spt-liq-plot-depths', { sts }, hasChart, async ({ page }) => {
+            let charts = await chartsData(page)
+            assert.strictEqual(charts.length, 5)
+            for (let c of charts) {
+                assert.ok(c.xMin >= -5 && c.xMin <= 1 && c.xMax >= 5 && c.xMax <= 10, `深度軸 ${c.xMin}~${c.xMax} 須由資料(深度1~5)自動決定`)
+                assert.deepStrictEqual(c.series[0].points.map((p) => p[0]), [1, 3, 5])
+            }
+        })
+        await sameLayout('w-spt-liq-plot-depths', hasChart, [
+            ['getSts之輸出', { sts }],
+            ['未給', { sts: sts.map(({ depthMin, depthMax, ...s }) => s) }],
+        ])
     })
 
 
@@ -356,6 +430,7 @@ describe('e2e-numeric', function() {
         await sameLayout('w-spt-liq-plot-depth', hasChart, [
             ['未給', { st }],
             ['無效', { st: { ...st, width: '0x10', height: 'NP', depthMin: '-', depthMax: 'Infinity' } }],
+            ['深度範圍為null', { st: { ...st, depthMin: null, depthMax: null } }],
             ['寬400', { st: { ...st, width: 400 } }],
         ])
         await sameLayout('w-spt-liq-plot-depth', hasChart, [
