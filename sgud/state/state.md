@@ -6,6 +6,7 @@
 
 - 套件版本 `1.1.107`(`package.json`;HEAD `51d8fce`).
 - 晚於 1.1.107(工作樹,2026-12-31,gv1711):資料值一律以文字顯示,標題只有上下標標籤與單位生效(R12);使用端給之鍵名以自有鍵讀取(R13);選項給了而無效者取預設,小數位數 0 有效(R14);圖寬高須大於 0 且圖與外框同尺寸,大筆數之土層、指標、深度剖線可繪製,分級取深度最大之有效列(R15);內容不變之設定不重建圖,參數勾選可於模板寫字面值(R16);各滑桿之延後更新互不取代,元件銷毀後不更新、不下載(R17);註冊標籤改為 `w-plot-2d`.使用端可見之改變列於 README〈Breaking changes〉.
+- 晚於 1.1.108(2027-01-01,主控):`AppZoneWSoilColumnWithAnchors.vue` 不再匯入 `lodash-es`,由它產生之 2 個示範頁原本開啟即拋 `ReferenceError`,改後可開啟;`toolg/gExtractHtml.mjs` 轉交 `extra`(w-package-tools 1.1.50).全套 `npm test` 238 passing／0 failing.
 - 依賴(實裝):wsemi 1.9.132、w-component-vue 2.5.128、w-geo 1.2.93(`calcLiquefaction`)、w-table-vue 1.0.118(其下 w-aggrid-vue 2.1.109)、w-highcharts-vue 1.0.115;建置與測試用 w-package-tools 1.1.49、w-package-tools-e2e 1.0.107.
 
 ## 功能與狀態

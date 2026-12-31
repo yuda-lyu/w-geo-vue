@@ -67,8 +67,6 @@
 </template>
 
 <script>
-import get from 'lodash-es/get.js'
-import map from 'lodash-es/map.js'
 import demolink from 'w-component-vue/src/components/demolink.vue'
 import WSoilColumnWithAnchors from './components/WSoilColumnWithAnchors.vue'
 
@@ -168,7 +166,7 @@ export default {
                 items1,
                 markers1,
                 'msg1': '',
-                'markers2': map(markers1, (m) => {
+                'markers2': markers1.map((m) => {
                     return { ...m, state: 'normal' }
                 }),
                 'msg2': '',
@@ -186,15 +184,15 @@ export default {
 
         clickMarker1: function(msg) {
             let vo = this
-            vo.WSoilColumnWithAnchors.msg1 = get(msg, 'item.key', '')
+            vo.WSoilColumnWithAnchors.msg1 = msg.item.key
         },
 
         //點擊切換active狀態: 傳入新陣列即可更新各區塊樣式
         clickMarker2: function(msg) {
             let vo = this
-            let key = get(msg, 'item.key', '')
+            let key = msg.item.key
             vo.WSoilColumnWithAnchors.msg2 = key
-            vo.WSoilColumnWithAnchors.markers2 = map(vo.WSoilColumnWithAnchors.markers2, (m) => {
+            vo.WSoilColumnWithAnchors.markers2 = vo.WSoilColumnWithAnchors.markers2.map((m) => {
                 return { ...m, state: m.key === key ? 'active' : 'normal' }
             })
         },

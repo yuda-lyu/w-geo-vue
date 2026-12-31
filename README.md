@@ -18,7 +18,7 @@ A geo component for vue(vue2).
 - 適用:依深度畫土柱圖(`WSoilColumn`、附深度指標的 `WSoilColumnWithAnchors`)
 - 適用:SPT 液化分析的整合畫面(`WSptLiqAnalysis`:分析法勾選、結果表格、深度剖線圖),或只畫深度剖線圖(`WSptLiqPlotDepth(s)` 系列)
 - 不適用:只要液化或土壤分類計算、不要畫面者,請用 w-geo
-- 不適用:一般統計圖表請用 w-plot-vue 或 w-highcharts-vue;地圖請用 w-leaflet-vue 或 w-maplibregl-vue
+- 不適用:一般統計圖表請用 w-plot-vue 或 w-highcharts-vue;地圖請用 w-leaflet-vue 或 w-maplibregl-vue,三維之鑽孔或地層模型請用 w-maplibregl-vue
 
 ## API 一覽
 
