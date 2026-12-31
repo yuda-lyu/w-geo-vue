@@ -63,8 +63,8 @@
 <p>表格為唯讀不提供編輯，計算結果中key含'-err'與'-stateFS'者會自動轉換&amp;與角括號為HTML實體字元(儲存格顯示原字元)並開啟儲存格提示框</p>
 <p>表格之欄名(依kpHead顯示上下標)、儲存格(依kpDig取位)與提示框皆經WTableEdit之slot(head-render、cell-render、cell-tooltip)實作，不再使用w-aggrid-vue 2.0.56起已移除之kpHeadRender、kpCellRender、kpCellTooltip設定</p>
 <p>計算結果中來源為文字之數值欄會於顯示文字不變之前提下轉為數值並使用數值過濾器，其餘有值之欄使用文字過濾器；數值過濾比對原值而非依kpDig取位後之顯示值(例如顯示15.275之原值15.274999999999999以15.275過濾不中)</p>
-<p>儲存格值以HTML解析呈現(同既有語意)，rows不得含未經處理之不可信文字；'-err'與'-stateFS'欄之值為HTML實體字串，匯出值與rows插槽亦為實體字串，文字過濾須以實體字串比對</p>
-<p>各輸入之更新：unitSvSvp、kpHead、kpDig、kpTransRowKey、depthTitle、keysOrder以內容比較，內容不變者(例如模板內之字面值隨父層重繪而為新物件)不重新分析，就地改內容者仍重新分析；sptMethodsSelects之內容與上次所給相同者不覆寫使用者之勾選，不同者(含就地改)才同步；rows因數據量大不比較內容，給予新陣列即重新分析，故不可於模板內寫字面值，亦不可以每次重繪皆產生新陣列之運算式給予，否則分析失敗而父層於error事件更新畫面時會反覆分析。同一輪改變多項輸入只分析一次</p>
+<p>儲存格與提示框之值一律以文字顯示，欄名只有單位之上標與sub、sup標籤生效，其餘標籤與字元以文字顯示；'-err'與'-stateFS'欄之值為HTML實體字串，匯出值與rows插槽亦為實體字串，文字過濾須以實體字串比對</p>
+<p>各輸入之更新：unitSvSvp、kpHead、kpDig、kpTransRowKey、depthTitle、keysOrder以內容比較，內容不變者(例如模板內之字面值隨父層重繪而為新物件)不重新分析，就地改內容者仍重新分析；sptMethodsSelects之內容與上次所給相同者不覆寫使用者之勾選，不同者(含就地改)才同步；rows因數據量大不比較內容，給予新陣列、以push或splice等方法增減列、改既有列之既有欄位值皆重新分析，以索引換列(rows[0]=新列)、新增原無之欄位與改動已凍結之列則不會(Vue 2之限制)，須給予新陣列，故不可於模板內寫字面值，亦不可以每次重繪皆產生新陣列之運算式給予，否則分析失敗而父層於error事件更新畫面時會反覆分析。同一輪改變多項輸入只分析一次</p>
 <p>分析(含w-geo計算)拋出例外時，不顯示表格與繪圖並於組件內顯示錯誤訊息，同時發出error事件；輸入rows為空時視為尚無數據，不計算亦不視為錯誤</p>
 <p>繪圖參數之勾選：首次分析結果與日後新勾選之液化分析方法，其符合keyParamSelects之參數(-FS、-cmpFS、-PL、-stlTS、-stlIY等)自動勾選並繪圖；取消勾選方法時其參數與圖移除，再次勾選時重新自動勾選；已存在參數之勾選結果維持使用者之選擇，不因分析結果更新而改變</p>
 <p>圖與參數勾選項之順序：土柱在最前、各方法安全係數比較在最後，其間依keysOrder、內建順序(N60、GS、WC、γ、稠度、粒徑、孔隙比與飽和度、應力)，列於此二者之欄位不受rows內欄位先後影響，其餘依分析結果欄位之首見順序；參數勾選區之分組與組內各過濾項之先後另由optionsToolPlot.groupParams決定，同一過濾項符合多個參數者才依此順序</p>
@@ -106,7 +106,7 @@
         <td>Array</td>
         <td><code>[]</code></td>
         <td>No</td>
-        <td>輸入各深度之土層與試驗數據物件陣列，給予新陣列即重新分析，不可於模板內寫字面值或每次重繪皆產生新陣列，預設[]</td>
+        <td>輸入各深度之土層與試驗數據物件陣列，給予新陣列、以push或splice等方法增減列、改既有列之既有欄位值皆重新分析，不可於模板內寫字面值或每次重繪皆產生新陣列，預設[]</td>
     </tr><tr>
         <td><code>kpTransRowKey</code></td>
         <td>Object</td>
@@ -118,13 +118,13 @@
         <td>Object</td>
         <td>-</td>
         <td>No</td>
-        <td>輸入分析用欄位key對應表格標題與繪圖軸標題之物件，值可使用底線與上下標語法，並可使用'{unitSvSvp}'標記代表應力單位，各標題(無對應者為欄位key)須彼此相異且不得為'Geolayer'或'All-cmpFS'，預設已提供PGA、depth、waterLevel、WC、PI、FC、γ、σ等對照</td>
+        <td>輸入分析用欄位key對應表格標題與繪圖軸標題之物件，值可使用sub與sup標籤，並可使用'{unitSvSvp}'標記代表應力單位，非字串之標題略過而以欄位key顯示，各標題(無對應者為欄位key)須彼此相異且不得為'Geolayer'或'All-cmpFS'，預設已提供PGA、depth、waterLevelUsual、waterLevelDesign、WC、PI、FC、γ、σ等對照</td>
     </tr><tr>
         <td><code>kpDig</code></td>
         <td>Object</td>
         <td>-</td>
         <td>No</td>
-        <td>輸入分析用欄位key對應表格數值取用小數點位數之物件，預設已提供depth、N60、WC、γ、σ、D10等對照</td>
+        <td>輸入分析用欄位key對應表格數值取用小數點位數之物件，位數須為0至100之整數，為0時取整數，無效者顯示原值，預設已提供depth、N60、WC、γ、σ、D10等對照</td>
     </tr><tr>
         <td><code>keyParamSelects</code></td>
         <td>Array</td>
@@ -344,8 +344,8 @@
 <p>表格為唯讀不提供編輯，計算結果中key含'-err'與'-stateFS'者會自動轉換&amp;與角括號為HTML實體字元(儲存格顯示原字元)並開啟儲存格提示框</p>
 <p>表格之欄名(依kpHead顯示上下標)、儲存格(依kpDig取位)與提示框皆經WTableEdit之slot(head-render、cell-render、cell-tooltip)實作，不再使用w-aggrid-vue 2.0.56起已移除之kpHeadRender、kpCellRender、kpCellTooltip設定</p>
 <p>計算結果中來源為文字之數值欄會於顯示文字不變之前提下轉為數值並使用數值過濾器，其餘有值之欄使用文字過濾器；數值過濾比對原值而非依kpDig取位後之顯示值(例如顯示15.275之原值15.274999999999999以15.275過濾不中)</p>
-<p>儲存格值以HTML解析呈現(同既有語意)，rows不得含未經處理之不可信文字；'-err'與'-stateFS'欄之值為HTML實體字串，匯出值與rows插槽亦為實體字串，文字過濾須以實體字串比對</p>
-<p>各輸入之更新：unitSvSvp、kpHead、kpDig、kpTransRowKey、depthTitle、keysOrder以內容比較，內容不變者(例如模板內之字面值隨父層重繪而為新物件)不重新分析，就地改內容者仍重新分析；sptMethodsSelects之內容與上次所給相同者不覆寫使用者之勾選，不同者(含就地改)才同步；rows因數據量大不比較內容，給予新陣列即重新分析，故不可於模板內寫字面值，亦不可以每次重繪皆產生新陣列之運算式給予，否則分析失敗而父層於error事件更新畫面時會反覆分析。同一輪改變多項輸入只分析一次</p>
+<p>儲存格與提示框之值一律以文字顯示，欄名只有單位之上標與sub、sup標籤生效，其餘標籤與字元以文字顯示；'-err'與'-stateFS'欄之值為HTML實體字串，匯出值與rows插槽亦為實體字串，文字過濾須以實體字串比對</p>
+<p>各輸入之更新：unitSvSvp、kpHead、kpDig、kpTransRowKey、depthTitle、keysOrder以內容比較，內容不變者(例如模板內之字面值隨父層重繪而為新物件)不重新分析，就地改內容者仍重新分析；sptMethodsSelects之內容與上次所給相同者不覆寫使用者之勾選，不同者(含就地改)才同步；rows因數據量大不比較內容，給予新陣列、以push或splice等方法增減列、改既有列之既有欄位值皆重新分析，以索引換列(rows[0]=新列)、新增原無之欄位與改動已凍結之列則不會(Vue 2之限制)，須給予新陣列，故不可於模板內寫字面值，亦不可以每次重繪皆產生新陣列之運算式給予，否則分析失敗而父層於error事件更新畫面時會反覆分析。同一輪改變多項輸入只分析一次</p>
 <p>分析(含w-geo計算)拋出例外時，不顯示表格與繪圖並於組件內顯示錯誤訊息，同時發出error事件；輸入rows為空時視為尚無數據，不計算亦不視為錯誤</p>
 <p>繪圖參數之勾選：首次分析結果與日後新勾選之液化分析方法，其符合keyParamSelects之參數(-FS、-cmpFS、-PL、-stlTS、-stlIY等)自動勾選並繪圖；取消勾選方法時其參數與圖移除，再次勾選時重新自動勾選；已存在參數之勾選結果維持使用者之選擇，不因分析結果更新而改變</p>
 <p>圖與參數勾選項之順序：土柱在最前、各方法安全係數比較在最後，其間依keysOrder、內建順序(N60、GS、WC、γ、稠度、粒徑、孔隙比與飽和度、應力)，列於此二者之欄位不受rows內欄位先後影響，其餘依分析結果欄位之首見順序；參數勾選區之分組與組內各過濾項之先後另由optionsToolPlot.groupParams決定，同一過濾項符合多個參數者才依此順序</p>
@@ -387,7 +387,7 @@
         <td>Array</td>
         <td><code>[]</code></td>
         <td>No</td>
-        <td>輸入各深度之土層與試驗數據物件陣列，給予新陣列即重新分析，不可於模板內寫字面值或每次重繪皆產生新陣列，預設[]</td>
+        <td>輸入各深度之土層與試驗數據物件陣列，給予新陣列、以push或splice等方法增減列、改既有列之既有欄位值皆重新分析，不可於模板內寫字面值或每次重繪皆產生新陣列，預設[]</td>
     </tr><tr>
         <td><code>kpTransRowKey</code></td>
         <td>Object</td>
@@ -399,13 +399,13 @@
         <td>Object</td>
         <td>-</td>
         <td>No</td>
-        <td>輸入分析用欄位key對應表格標題與繪圖軸標題之物件，值可使用底線與上下標語法，並可使用'{unitSvSvp}'標記代表應力單位，各標題(無對應者為欄位key)須彼此相異且不得為'Geolayer'或'All-cmpFS'，預設已提供PGA、depth、waterLevel、WC、PI、FC、γ、σ等對照</td>
+        <td>輸入分析用欄位key對應表格標題與繪圖軸標題之物件，值可使用sub與sup標籤，並可使用'{unitSvSvp}'標記代表應力單位，非字串之標題略過而以欄位key顯示，各標題(無對應者為欄位key)須彼此相異且不得為'Geolayer'或'All-cmpFS'，預設已提供PGA、depth、waterLevelUsual、waterLevelDesign、WC、PI、FC、γ、σ等對照</td>
     </tr><tr>
         <td><code>kpDig</code></td>
         <td>Object</td>
         <td>-</td>
         <td>No</td>
-        <td>輸入分析用欄位key對應表格數值取用小數點位數之物件，預設已提供depth、N60、WC、γ、σ、D10等對照</td>
+        <td>輸入分析用欄位key對應表格數值取用小數點位數之物件，位數須為0至100之整數，為0時取整數，無效者顯示原值，預設已提供depth、N60、WC、γ、σ、D10等對照</td>
     </tr><tr>
         <td><code>keyParamSelects</code></td>
         <td>Array</td>
@@ -711,7 +711,7 @@
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Mon Dec 28 2026 13:42:53 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Thu Dec 31 2026 09:13:27 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
 </footer>
 
 <script>prettyPrint();</script>

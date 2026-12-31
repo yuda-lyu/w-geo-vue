@@ -412,7 +412,7 @@
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="getCellText.mjs.html">getCellText.mjs</a>, <a href="getCellText.mjs.html#line23">line 23</a>
+        <a href="getCellText.mjs.html">getCellText.mjs</a>, <a href="getCellText.mjs.html#line24">line 24</a>
     </li></ul></dd>
     
 
@@ -545,7 +545,7 @@
 
             
 
-            <td class="description last"><p>輸入小數位數，未給或undefined代表不取位</p></td>
+            <td class="description last"><p>輸入小數位數整數，須為0至100，為0時取整數，未給或無效(負數、非整數、非數字)代表不取位</p></td>
         </tr>
 
     
@@ -614,7 +614,7 @@
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="getDefAxis.mjs.html">getDefAxis.mjs</a>, <a href="getDefAxis.mjs.html#line11">line 11</a>
+        <a href="getDefAxis.mjs.html">getDefAxis.mjs</a>, <a href="getDefAxis.mjs.html#line21">line 21</a>
     </li></ul></dd>
     
 
@@ -723,7 +723,353 @@
                 </td>
             
 
-            <td class="description last"><p>輸入設定物件，預設{}</p></td>
+            <td class="description last"><p>輸入設定物件，須為一般物件，非一般物件者整個視同未給，各鍵給了而無效者取預設，預設{}</p>
+                <h6>Properties</h6>
+                
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+        <th>Default</th>
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>softMax</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Number</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入軸之軟性最大值數字，預設undefined</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>vDig</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Integer</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入軸刻度文字之小數位數整數，須為0至100，為0時取整數，未給時顯示原值，預設undefined</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>titleFontFamily</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">String</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>'微軟正黑體'</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入軸標題字型字串，預設'微軟正黑體'</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>titleFontSize</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">String</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>'12pt'</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入軸標題字體大小字串，預設'12pt'</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>titleColor</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">String</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>'#000000'</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入軸標題顏色字串，預設'#000000'</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>labelFontFamily</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">String</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>'微軟正黑體'</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入軸刻度文字字型字串，預設'微軟正黑體'</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>labelFontSize</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">String</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>'9pt'</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入軸刻度文字字體大小字串，預設'9pt'</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>labelColor</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">String</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>'#222'</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入軸刻度文字顏色字串，預設'#222'</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+            </td>
         </tr>
 
     
@@ -792,7 +1138,7 @@
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="getDefChart.mjs.html">getDefChart.mjs</a>, <a href="getDefChart.mjs.html#line10">line 10</a>
+        <a href="getDefChart.mjs.html">getDefChart.mjs</a>, <a href="getDefChart.mjs.html#line12">line 12</a>
     </li></ul></dd>
     
 
@@ -901,7 +1247,77 @@
                 </td>
             
 
-            <td class="description last"><p>輸入設定物件，預設{}</p></td>
+            <td class="description last"><p>輸入設定物件，須為一般物件，非一般物件者整個視同未給，各鍵給了而無效者取預設，預設{}</p>
+                <h6>Properties</h6>
+                
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+        <th>Default</th>
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>plotBorderColor</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">String</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>'#666'</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入繪圖框線顏色字串，預設'#666'</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+            </td>
         </tr>
 
     
@@ -970,7 +1386,7 @@
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="getDefLegend.mjs.html">getDefLegend.mjs</a>, <a href="getDefLegend.mjs.html#line10">line 10</a>
+        <a href="getDefLegend.mjs.html">getDefLegend.mjs</a>, <a href="getDefLegend.mjs.html#line16">line 16</a>
     </li></ul></dd>
     
 
@@ -1079,7 +1495,237 @@
                 </td>
             
 
-            <td class="description last"><p>輸入設定物件，預設{}</p></td>
+            <td class="description last"><p>輸入設定物件，須為一般物件，非一般物件者整個視同未給，各鍵給了而無效者取預設，預設{}</p>
+                <h6>Properties</h6>
+                
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+        <th>Default</th>
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>legendFontFamily</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">String</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>'微軟正黑體'</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入圖例字型字串，預設'微軟正黑體'</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>legendFontSize</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">String</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>'9pt'</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入圖例字體大小字串，預設'9pt'</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>legendColor</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">String</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>'#222'</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入圖例文字顏色字串，預設'#222'</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>legendBackgroundColor</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">String</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>'rgba(255,255,255,0.75)'</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入圖例背景顏色字串，預設'rgba(255,255,255,0.75)'</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>legendBorderColor</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">String</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>'#aaa'</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入圖例框線顏色字串，預設'#aaa'</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+            </td>
         </tr>
 
     
@@ -1148,7 +1794,7 @@
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="getDefOpt.mjs.html">getDefOpt.mjs</a>, <a href="getDefOpt.mjs.html#line10">line 10</a>
+        <a href="getDefOpt.mjs.html">getDefOpt.mjs</a>, <a href="getDefOpt.mjs.html#line12">line 12</a>
     </li></ul></dd>
     
 
@@ -1257,7 +1903,77 @@
                 </td>
             
 
-            <td class="description last"><p>輸入設定物件，預設{}</p></td>
+            <td class="description last"><p>輸入設定物件，須為一般物件，非一般物件者整個視同未給，各鍵給了而無效者取預設，預設{}</p>
+                <h6>Properties</h6>
+                
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+        <th>Default</th>
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>useTooltip</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Boolean</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>true</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入是否顯示提示框布林值，預設true</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+            </td>
         </tr>
 
     
@@ -1851,7 +2567,7 @@
 各參數圖先依opt.keysOrder，再依內建順序，兩者皆未列之欄位依全部列之首見順序接在其後；已列欄位於rows內之先後不影響圖序。
 內建順序為N60(SPTN)、GS、WC、rsat(Gt_sat)、rd(Gt_dry)、LL、PI、PL、D10、D30、D50、D60、Cu、Cc、ctGravel、ctSand、ctSilt、ctClay、FC(ctFine)、n、e、S、sv、svp、svpUsual、svpDesign，括號內為WSptLiqAnalysis轉換前之欄名，排在同一位置</p>
 <p>欄位取自全部列之鍵：某欄於第1列缺而其他列有值者照樣出圖，缺該欄之列其值為null而不畫點。
-各欄於深度有效之列內至少有一個有效數字才出圖；深度欄、waterLevelUsual、waterLevelDesign、PGA、Ml、Mw、vibrationType與各方法之計算過程值(-CN、-CRR75等)不出圖。
+各欄於深度有效之列內至少有一個有效數字才出圖，'All-cmpFS'內之各方法亦同，沒有任何一點可畫之方法不列入；深度欄、waterLevelUsual、waterLevelDesign、PGA、Ml、Mw、vibrationType與各方法之計算過程值(-CN、-CRR75等)不出圖。
 只讀各列與kpCvKey之自有鍵(原型鏈上者視為缺鍵)；非物件之列(null、數字、字串、陣列、TypedArray等)視為沒有任何欄位之列，不畫點亦不影響其他列。不更改傳入之rows、keysOrder與opt</p>
 <p>各圖以key識別，故各圖之標題(無對應者為欄位名稱)須彼此相異，且不得為'Geolayer'或'All-cmpFS'，否則下游組件無法分辨同key之圖</p></li></ul></dd>
     
@@ -1859,7 +2575,7 @@
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="getSts.mjs.html">getSts.mjs</a>, <a href="getSts.mjs.html#line100">line 100</a>
+        <a href="getSts.mjs.html">getSts.mjs</a>, <a href="getSts.mjs.html#line101">line 101</a>
     </li></ul></dd>
     
 
@@ -2369,7 +3085,7 @@
 
         
 <div class="param-desc">
-    <p>回傳繪圖狀態物件陣列，各物件含key、valueTitle、depthTitle、item、plotType；參數圖與'All-cmpFS'另含depthMin、depthMax(取自全部列之有效層界，沒有任何有效層界時為null)；參數圖之item為{ name, data: [[深度, 值], ...] }；'All-cmpFS'之item.data為各方法之{ name, data }陣列；'Geolayer'另含width、waterLevel，其item為{ type, name, data: [{ depthStart, depthEnd, depth, legendCode, description }, ...] }</p>
+    <p>回傳繪圖狀態物件陣列，各物件含key、valueTitle、depthTitle、item、plotType；參數圖與'All-cmpFS'另含depthMin、depthMax(取自全部列之有效層界，沒有任何有效層界時為null)；參數圖之item為{ name, data: [[深度, 值], ...] }；'All-cmpFS'之item.data為各方法之{ name, data }陣列，沒有可畫之-FS欄位時為空陣列；'Geolayer'另含width、waterLevel，其item為{ type, name, data: [{ depthStart, depthEnd, depth, legendCode, description }, ...] }</p>
 </div>
 
 
@@ -2412,7 +3128,7 @@
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="setLegendLoc.mjs.html">setLegendLoc.mjs</a>, <a href="setLegendLoc.mjs.html#line12">line 12</a>
+        <a href="setLegendLoc.mjs.html">setLegendLoc.mjs</a>, <a href="setLegendLoc.mjs.html#line20">line 20</a>
     </li></ul></dd>
     
 
@@ -2561,7 +3277,77 @@
                 </td>
             
 
-            <td class="description last"><p>輸入繪圖設定物件，預設{}</p></td>
+            <td class="description last"><p>輸入繪圖設定物件，須為一般物件，非一般物件者整個視同未給，預設{}</p>
+                <h6>Properties</h6>
+                
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+        <th>Default</th>
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>legendPosition</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">String</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>'bottomleft'</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入圖例位置字串，可選'topleft'、'topright'、'bottomleft'、'bottomright'，給了而非可選值者用預設，預設'bottomleft'</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+            </td>
         </tr>
 
     
@@ -2629,7 +3415,7 @@
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Mon Dec 28 2026 13:42:53 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Thu Dec 31 2026 09:13:27 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
 </footer>
 
 <script>prettyPrint();</script>
