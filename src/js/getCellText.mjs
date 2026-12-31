@@ -6,6 +6,7 @@ import isnull from 'wsemi/src/isnull.mjs'
 import isundefined from 'wsemi/src/isundefined.mjs'
 import cstr from 'wsemi/src/cstr.mjs'
 import dig from 'wsemi/src/dig.mjs'
+import getDigits from './getDigits.mjs'
 
 
 /**
@@ -17,14 +18,17 @@ import dig from 'wsemi/src/dig.mjs'
  * 轉換規則同w-aggrid-vue預設儲存格顯示，使儲存格slot與數值欄轉型前後之顯示比對共用同一份定義
  *
  * @param {*} v 輸入儲存格值
- * @param {Integer} [idig] 輸入小數位數，未給或undefined代表不取位
+ * @param {Integer} [idig] 輸入小數位數整數，須為0至100，為0時取整數，未給或無效(負數、非整數、非數字)代表不取位
  * @returns {String} 回傳顯示文字字串
  */
 function getCellText(v, idig) {
 
+    //n, 位數無效者視同未給
+    let n = getDigits(idig, undefined)
+
     //dig, 取位只對有效數字(wsemi 1.9.36起dig對非有效數字回傳空字串, 故須先以isenum判斷, 非有效數字落入下方原樣轉字串)
-    if (idig !== undefined && isenum(v)) {
-        return dig(v, idig)
+    if (n !== undefined && isenum(v)) {
+        return dig(v, n)
     }
 
     //check

@@ -1,8 +1,8 @@
 <template>
-    <div class="wsca" :style="`position:relative; width:100%; height:${height}px;`">
+    <div class="wsca" :style="`position:relative; width:100%; height:${sizes.height}px;`">
 
         <!-- 地表線: 分隔上方地表指標區塊與下方土柱區; 僅自土柱右緣延伸至容器右界(左側深度0刻度字即表達地表, 全寬會使該字被線橫穿) -->
-        <div class="wscaGround" :style="`top:${groundY}px; left:${colRight}px; border-top:${groundWidth}px solid ${groundColor};`"></div>
+        <div class="wscaGround" :style="`top:${sizes.groundY}px; left:${colRight}px; border-top:${groundWidth}px solid ${groundColor};`"></div>
 
         <!-- 土柱圖: 深度軸與指標區塊之d2y同軸(paddingStyle.top=groundY、bottom=paddingBottom), 指標區塊方能與土層層位精確對齊;
              valueMin/Max一律顯式傳入使土柱值域與d2y同源(組件內自算恐與外部fallback值域不一致) -->
@@ -11,13 +11,13 @@
             :items="items"
             :keyDepthStart="keyDepthStart"
             :keyDepthEnd="keyDepthEnd"
-            :width="width"
-            :height="height"
+            :width="sizes.width"
+            :height="sizes.height"
             :paddingStyle="paddingStyle"
             :depthMin="depthMinEff"
             :depthMax="depthMaxEff"
             :tickSize="tickSize"
-            :segmentSize="segmentSize"
+            :segmentSize="sizes.segmentSize"
             :tickDownPositive="tickDownPositive"
             :tickDigits="tickDigits"
             :funFormatTickValue="funFormatTickValue"
@@ -40,7 +40,7 @@
         </WSoilColumn>
 
         <!-- 地表指標區塊列(depth<=0): 錨定於地表線上方(區塊底緣=groundY-8, 8為朝下三角高度使尖端落於地表), 靠右依陣列順序排列 -->
-        <div class="wscaSurf" :style="`bottom:${height-groundY+8}px; right:${markerRight}px; gap:${markerGap}px;`">
+        <div class="wscaSurf" :style="`bottom:${sizes.height-sizes.groundY+8}px; right:${markerRight}px; gap:${markerGap}px;`">
             <div
                 class="wscaMk tipDown"
                 :style="getMarkerBoxStyle(m)"
@@ -87,9 +87,26 @@ import map from 'lodash-es/map.js'
 import filter from 'lodash-es/filter.js'
 import get from 'lodash-es/get.js'
 import sortBy from 'lodash-es/sortBy.js'
-import arrFilterByENum from 'wsemi/src/arrFilterByENum.mjs'
+import isobj from 'wsemi/src/isobj.mjs'
+import arrMin from 'wsemi/src/arrMin.mjs'
+import arrMax from 'wsemi/src/arrMax.mjs'
 import getENum from '../js/getENum.mjs'
+import getSize from '../js/getSize.mjs'
+import getItemsExt from '../js/getItemsExt.mjs'
 import WSoilColumn from './WSoilColumn.vue'
+
+
+//SIZES_DEF, 各尺寸之預設值, 供props之預設與computed之sizes共用
+const SIZES_DEF = {
+    width: 191,
+    height: 504,
+    groundY: 90,
+    paddingBottom: 22,
+    paddingLeft: 60,
+    segmentSize: 20,
+    markerMinSpacing: 48,
+    surfaceClearance: 25,
+}
 
 
 //指標區塊各狀態樣式預設值: 給值順序為 marker.style > markerStyle(prop) > 此預設
@@ -131,7 +148,7 @@ let kpMarkerStyleDef = {
  * @vue-prop {Number} [depthMin=null] 輸入深度軸最小值數字，給予null時自items自動計算，無items時為0，預設null
  * @vue-prop {Number} [depthMax=null] 輸入深度軸最大值數字，給予null時自items自動計算，無items時取地下指標最深處乘1.25，再無則為12，預設null
  * @vue-prop {Boolean} [tickDownPositive=true] 輸入深度刻度顯示符號布林值，true代表往下顯示為正(原值)，false代表往下顯示為負(深度0不加負號)，僅影響顯示不影響計算，預設true
- * @vue-prop {Number} [tickDigits=1] 輸入深度刻度文字取用小數點位數數字，預設1
+ * @vue-prop {Number} [tickDigits=1] 輸入深度刻度文字取用小數點位數整數，須為0至100，為0時取整數，無效時使用1，預設1
  * @vue-prop {Function} [funFormatTickValue=null] 輸入處理深度刻度值用以顯示函數，給予時取代內建格式化(tickDownPositive與tickDigits失效)，預設null
  * @vue-prop {String} [groundColor='#7f7a6f'] 輸入地表線顏色字串，預設'#7f7a6f'
  * @vue-prop {Number} [groundWidth=1.6] 輸入地表線寬度數字，單位px，給予0時不顯示，預設1.6
@@ -153,6 +170,7 @@ let kpMarkerStyleDef = {
  * @vue-prop {Number} [markerMinSpacing=48] 輸入地下指標區塊防重疊之最小垂直間距數字，單位px，預設48
  * @vue-prop {Number} [surfaceClearance=25] 輸入地下指標區塊與地表線之最小距離數字，單位px，預設25
  * @vue-data {String} hoverKey 儲存當前滑鼠懸停之指標區塊key字串
+ * @vue-computed {Object} sizes 回傳參與位置計算之各尺寸物件，含width、height、groundY、paddingBottom、paddingLeft、segmentSize、markerMinSpacing、surfaceClearance，皆已轉為數字，非有效數字者(寬高另含0與負數)為預設值
  * @vue-computed {Number} colRight 回傳土柱右緣x座標數字，為地表線起點與地下指標區塊定位基準，單位px
  * @vue-computed {Object} paddingStyle 回傳向下傳遞至WSoilColumn之內距物件
  * @vue-computed {Number} depthMinEff 回傳實際使用之深度軸最小值數字，顯式傳入WSoilColumn使土柱值域與指標區塊定位同源
@@ -181,23 +199,23 @@ export default {
         },
         width: {
             type: Number,
-            default: 191,
+            default: SIZES_DEF.width,
         },
         height: {
             type: Number,
-            default: 504,
+            default: SIZES_DEF.height,
         },
         groundY: {
             type: Number,
-            default: 90,
+            default: SIZES_DEF.groundY,
         },
         paddingBottom: {
             type: Number,
-            default: 22,
+            default: SIZES_DEF.paddingBottom,
         },
         paddingLeft: {
             type: Number,
-            default: 60,
+            default: SIZES_DEF.paddingLeft,
         },
         tickSize: {
             type: Number,
@@ -205,7 +223,7 @@ export default {
         },
         segmentSize: {
             type: Number,
-            default: 20,
+            default: SIZES_DEF.segmentSize,
         },
         depthMin: {
             type: Number,
@@ -269,11 +287,11 @@ export default {
         },
         markerMinSpacing: {
             type: Number,
-            default: 48,
+            default: SIZES_DEF.markerMinSpacing,
         },
         surfaceClearance: {
             type: Number,
-            default: 25,
+            default: SIZES_DEF.surfaceClearance,
         },
     },
     data: function() {
@@ -283,18 +301,33 @@ export default {
     },
     computed: {
 
+        //sizes, 參與位置計算之各尺寸皆先轉為數字, 否則給數字字串時相加成為字串串接; 寬高須大於0
+        sizes: function() {
+            let vo = this
+            return {
+                width: getSize(vo.width, SIZES_DEF.width),
+                height: getSize(vo.height, SIZES_DEF.height),
+                groundY: getENum(vo.groundY, SIZES_DEF.groundY),
+                paddingBottom: getENum(vo.paddingBottom, SIZES_DEF.paddingBottom),
+                paddingLeft: getENum(vo.paddingLeft, SIZES_DEF.paddingLeft),
+                segmentSize: getENum(vo.segmentSize, SIZES_DEF.segmentSize),
+                markerMinSpacing: getENum(vo.markerMinSpacing, SIZES_DEF.markerMinSpacing),
+                surfaceClearance: getENum(vo.surfaceClearance, SIZES_DEF.surfaceClearance),
+            }
+        },
+
         colRight: function() {
             let vo = this
-            return vo.paddingLeft + vo.segmentSize
+            return vo.sizes.paddingLeft + vo.sizes.segmentSize
         },
 
         paddingStyle: function() {
             let vo = this
             return {
-                top: vo.groundY,
+                top: vo.sizes.groundY,
                 right: 0,
-                bottom: vo.paddingBottom,
-                left: vo.paddingLeft,
+                bottom: vo.sizes.paddingBottom,
+                left: vo.sizes.paddingLeft,
             }
         },
 
@@ -304,11 +337,7 @@ export default {
             if (dmin !== null) {
                 return dmin
             }
-            let ds = arrFilterByENum(map(vo.items, vo.keyDepthStart))
-            if (ds.length > 0) {
-                return Math.min(...ds)
-            }
-            return 0
+            return getItemsExt(vo.items, vo.keyDepthStart, arrMin, 0)
         },
 
         depthMaxEff: function() {
@@ -317,22 +346,20 @@ export default {
             if (dmax !== null) {
                 return dmax
             }
-            let ds = arrFilterByENum(map(vo.items, vo.keyDepthEnd))
-            if (ds.length > 0) {
-                return Math.max(...ds)
+            let d = getItemsExt(vo.items, vo.keyDepthEnd, arrMax, null)
+            if (d !== null) {
+                return d
             }
             //無土層數據時回退為地下指標最深處放大1.25倍
-            let dm = filter(arrFilterByENum(map(vo.markers, 'depth')), (d) => {
-                return d > 0
-            })
-            return dm.length > 0 ? Math.max(...dm) * 1.25 : 12
+            let dm = getItemsExt(vo.markers, 'depth', arrMax, 0)
+            return dm > 0 ? dm * 1.25 : 12
         },
 
         //地表指標區塊(depth<=0, 含深度非有效數字者): 以flex排列故不需計算x座標
         markersSurf: function() {
             let vo = this
             return filter(vo.markers, (m) => {
-                return !(getENum(get(m, 'depth'), 0) > 0)
+                return isobj(m) && !(getENum(m.depth, 0) > 0) //null等非物件之項略過
             })
         },
 
@@ -345,11 +372,12 @@ export default {
             ms = sortBy(ms, (m) => {
                 return getENum(m.depth, 0)
             })
+            let { groundY, surfaceClearance, markerMinSpacing } = vo.sizes
             let prevY = null
             return map(ms, (m) => {
-                let y = Math.max(vo.d2y(getENum(m.depth, 0)), vo.groundY + vo.surfaceClearance)
+                let y = Math.max(vo.d2y(getENum(m.depth, 0)), groundY + surfaceClearance)
                 if (prevY !== null) {
-                    y = Math.max(y, prevY + vo.markerMinSpacing)
+                    y = Math.max(y, prevY + markerMinSpacing)
                 }
                 prevY = y
                 return { ...m, _y: y }
@@ -362,11 +390,12 @@ export default {
         //深度轉y座標: 與土柱圖同一深度軸(plot區起於paddingTop=groundY、高height-groundY-paddingBottom, 值域depthMinEff~depthMaxEff)
         d2y: function(d) {
             let vo = this
+            let { height, groundY, paddingBottom } = vo.sizes
             let range = vo.depthMaxEff - vo.depthMinEff
             if (!(range > 0)) {
-                return vo.groundY
+                return groundY
             }
-            return vo.groundY + ((d - vo.depthMinEff) / range) * (vo.height - vo.paddingBottom - vo.groundY)
+            return groundY + ((d - vo.depthMinEff) / range) * (height - paddingBottom - groundY)
         },
 
         //指標區塊當前生效狀態: 位階deactive > active > hover > normal, deactive時不受hover影響

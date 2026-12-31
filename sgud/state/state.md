@@ -4,9 +4,9 @@
 
 ## 版本
 
-- 套件版本 `1.1.104`(`package.json`;HEAD `fcb4e97`).
-- 晚於 1.1.104(工作樹,未提交):液化方法名隨 w-geo 改為 `sptJRA1996`、`sptJRA2017`(R10);圖序固定並可由 `keysOrder` 指定(R08);表格欄位、欄位型別與圖取自全部列之欄位(R09);`getSts` 列為公開路徑(README),沒有任何有效層界時 `depthMin`、`depthMax` 為 `null`(R07);層界無效之土層不畫,且不與有效土層合併(R07);`WSptLiqAnalysis` 之設定以內容比較、同一輪改變多項輸入只分析一次、相同內容之 `sptMethodsSelects` 不覆寫使用者之勾選(R11).
-- 依賴(實裝):wsemi 1.9.127、w-component-vue 2.5.121、w-geo 1.2.91(`calcLiquefaction`)、w-table-vue 1.0.111(其下 w-aggrid-vue 2.1.103)、w-highcharts-vue 1.0.111;測試用 w-package-tools-e2e 1.0.101.
+- 套件版本 `1.1.107`(`package.json`;HEAD `51d8fce`).
+- 晚於 1.1.107(工作樹,2026-12-31,gv1711):資料值一律以文字顯示,標題只有上下標標籤與單位生效(R12);使用端給之鍵名以自有鍵讀取(R13);選項給了而無效者取預設,小數位數 0 有效(R14);圖寬高須大於 0 且圖與外框同尺寸,大筆數之土層、指標、深度剖線可繪製,分級取深度最大之有效列(R15);內容不變之設定不重建圖,參數勾選可於模板寫字面值(R16);各滑桿之延後更新互不取代,元件銷毀後不更新、不下載(R17);註冊標籤改為 `w-plot-2d`.使用端可見之改變列於 README〈Breaking changes〉.
+- 依賴(實裝):wsemi 1.9.132、w-component-vue 2.5.128、w-geo 1.2.93(`calcLiquefaction`)、w-table-vue 1.0.118(其下 w-aggrid-vue 2.1.109)、w-highcharts-vue 1.0.115;建置與測試用 w-package-tools 1.1.49、w-package-tools-e2e 1.0.107.
 
 ## 功能與狀態
 
@@ -22,7 +22,13 @@
 | `WSptLiqAnalysis` 之輸入更新:字面值綁定不重新分析、就地改內容仍更新、同一輪只分析一次、方法勾選與 `.sync` | 完成(晚於 1.1.104) | R11 | E2E-021~026 |
 | 液化方法名與 w-geo 一致;不認得之名稱於元件內顯示原因 | 完成(晚於 1.1.104) | R10 | E2E-016、017 |
 | 深度、寬高、間距、水位、分級門檻之數值判定(有效數字);缺深度之列不畫點;分級門檻以數值取中點;分級值無效或低於全部門檻不顯示箭頭;層界無效之土層不畫 | 完成(1.1.103 起;土層一項晚於 1.1.104) | R07 | `test/unit-numeric.test.mjs`、`test/e2e-numeric.test.mjs` |
-| `WPlot2d`、`WSoilColumn`、`WSoilColumnWithAnchors`、`WSptLiqPlotDepth(s)`、`WSptLiqPlotDepthsWithGrades(AndTools)` | 有渲染與數值判定案;互動(勾選、滑桿、下載、popup)未測 | R07 | `test/e2e-numeric.test.mjs`(E2E-101~118);`WPlot2d` 之圖寬高另有 `test/unit-numeric.test.mjs` 四案 |
+| 資料值以文字顯示、標題之上下標與單位 | 完成(晚於 1.1.107) | R12 | `test/unit-options.test.mjs`、`test/unit-components.test.mjs`、E2E-028、119 |
+| 鍵名可含句點、方括號或與物件成員同名(參數名、分級關鍵字、土柱欄位名、圖示代碼、方法名) | 完成(晚於 1.1.107) | R13 | `test/unit-options.test.mjs`、`test/unit-components.test.mjs` |
+| 選項之預設與小數位數、圖例邊距 | 完成(晚於 1.1.107) | R14 | `test/unit-options.test.mjs`、`test/unit-components.test.mjs` |
+| 圖寬高、大筆數、FS=1 線與分級取用之列 | 完成(晚於 1.1.107) | R15 | `test/unit-numeric.test.mjs`、`test/unit-components.test.mjs`、E2E-101 |
+| 內容不變不重建圖;`keyStsSelects` 以內容比較 | 完成(晚於 1.1.107) | R16 | `test/unit-components.test.mjs` |
+| 滑桿、下載圖片與銷毀;註冊標籤 | 完成(晚於 1.1.107) | R17 | `test/unit-components.test.mjs`、E2E-120 |
+| `WPlot2d`、`WSoilColumn`、`WSoilColumnWithAnchors`、`WSptLiqPlotDepth(s)`、`WSptLiqPlotDepthsWithGrades(AndTools)` | 有渲染、數值判定、文字、勾選與下載案;滑桿以單元測試驗延後更新,未以真滑鼠拖曳;說明彈窗未測 | R07、R12~R17 | `test/e2e-numeric.test.mjs`(E2E-101~120)、`test/unit-numeric.test.mjs`、`test/unit-components.test.mjs` |
 
 ## 已知缺口與待辦
 
@@ -30,12 +36,14 @@
 - 輸入列自有欄名為 `length` 且值為非負整數者,w-geo 輸出之該列只剩少數欄位而不拋錯(計算端,已記 `sgud/feedback/feedback.md`);本套件於傳入前之改欄名已不漏欄.
 - 欄名 `__proto__` 不支援(R09).欄名為 `constructor` 等與原型成員同名者,其 `kpHead` 標題含上下標時表頭顯示為原碼(表頭 slot 之 `key` 為加註序號之欄識別碼,已記 `sgud/feedback/feedback.md`);取位、值與圖不受影響.
 - `WSptLiqAnalysis` 之 `rows` 不可於模板內寫字面值(R11,README 已寫明);`kpHead`、`kpCvKey` 之標題相同或為 `Geolayer`、`All-cmpFS` 時各圖無法區分,不檢查(README、JSDoc 已寫明).
-- `WSptLiqPlotDepthsWithGradesAndTools` 之 `keyStsSelects` 於模板內寫字面值時,父層重繪會清掉使用者之參數勾選(與 R11 之方法勾選同類,尚未處理);`WSptLiqAnalysis` 以 `.sync` 綁定內部資料,不受影響.
-- `kpDig` 之位數值須為非負整數(wsemi `dig` 對其他值回空字串,該欄整欄空白;屬使用端輸入,未防護).
+- 就地替換 `rows` 之某一列(`rows[i] = 新列`)不會觸發重新分析,須整個換新或用 `splice`(Vue 2 之限制,README 已寫明);凍結之 `rows` 亦同.
+- `WPlot2d` 之 `options` 內文字原樣交給 Highcharts,是否含標籤由使用端負責(R12).
 - 數值過濾比對儲存格原值,非畫面取位值(R04);`-err`/`-stateFS` 欄資料為 HTML 實體字串(R03);`defCellAlighH` 拼錯鍵已移除未改正(R01).
 - 取消勾選全部繪圖參數後,不再自動恢復預設勾選(R06).
 
 ## 最近一次驗證
 
-- 2026-12-26(晚於 1.1.104,工作樹):全套 `npm test` 148 passing、0 failing、0 pending(單元 90、e2e 57〔`e2e-liq-analysis` 39、`e2e-numeric` 18〕、`all.test.mjs` 1);`src`、`test` eslint 0 錯誤;`readme-lint` 通過.
+- 2026-12-31(gv1711,晚於 1.1.107,工作樹):全套 `npm test` 238 passing、0 failing、0 pending(單元 177、e2e 60〔`e2e-liq-analysis` 40、`e2e-numeric` 20〕、`all.test.mjs` 1);`src`、`test` eslint 0 錯誤;README 格式檢查通過.
+- 8 個示範頁新舊對拍:圖 85 張、頁 8 頁皆相同.
+- 變異檢查:可變異之改動行 329 行皆至少驗一項;存活者除 4 項等價外皆已補案轉紅.
 - 本套件無 pixel baseline,標準圖 0 張變動.

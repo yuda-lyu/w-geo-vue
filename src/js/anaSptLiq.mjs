@@ -1,29 +1,13 @@
 import get from 'lodash-es/get.js'
 import each from 'lodash-es/each.js'
-import isestr from 'wsemi/src/isestr.mjs'
-import cstr from 'wsemi/src/cstr.mjs'
 import getltdtkeys from 'wsemi/src/getltdtkeys.mjs'
 import calcLiquefaction from 'w-geo/src/calcLiquefaction.mjs'
+import escapeHTML from './escapeHTML.mjs'
 import getSts from './getSts.mjs'
 import cvNumCols from './cvNumCols.mjs'
 import mapRows from './mapRows.mjs'
 import { isRow } from './cvRows.mjs'
 import { hasRowKey } from './getRowVal.mjs'
-
-
-//escapeHTML, 轉為html專用顯示符號, 使以html呈現時顯示原字元; &須最先轉換, 否則會把<與>轉出之實體再轉一次
-function escapeHTML(c) {
-    c = cstr(c)
-    if (isestr(c)) {
-        c = c
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            // .replace(/"/g, '&quot;')
-            // .replace(/'/g, '&#39;')
-    }
-    return c
-}
 
 
 //isLongTextKey, -err與-stateFS為可能含<>&符號之長文字訊息欄, 儲存格以html呈現故先escapeHTML, 且須開啟儲存格提示
@@ -61,7 +45,7 @@ function anaSptLiq(rowsIn, opt = {}) {
     let ks = getltdtkeys(rowsOut)
     // console.log('ks', ks)
 
-    //escapeHTML, 因-err與-stateFS會含有<>&符號, ag-grid會無法正常顯示, 得先取代成html專用顯示符號; 全流程只於此處轉換一次, 其後(cvNumCols、getSts、getCellText)皆不再轉換
+    //escapeHTML, 因-err與-stateFS會含有<>&符號, ag-grid會無法正常顯示, 得先取代成html專用顯示符號; 此二類欄位只於此處轉換一次, 其後(cvNumCols、getSts、getCellText、儲存格顯示)皆不再轉換; 其餘欄位維持原值, 於儲存格顯示時才轉換
     rowsOut = mapRows(rowsOut, ks, (k) => {
         return isLongTextKey(k) ? escapeHTML : null
     })

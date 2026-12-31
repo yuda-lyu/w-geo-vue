@@ -64,6 +64,14 @@ export async function buildUmd(fdTar) {
 }
 
 
+//prepareBrowser, 於 before 先啟動並關閉一次瀏覽器: 本機尚無受管瀏覽器時由此完成安裝, 使安裝耗時不落在各案例之時限內
+//呼叫端之 before 須掛 this.timeout(LAUNCH_HOOK_TIMEOUT_MS)
+export async function prepareBrowser() {
+    let browser = await launchBrowser()
+    await browser.close()
+}
+
+
 //pageUrl, 宿主頁(test/pages/)之網址
 export function pageUrl(name) {
     return pathToFileURL(path.join(testDir, 'pages', name)).href

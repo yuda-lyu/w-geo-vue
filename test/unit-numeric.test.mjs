@@ -180,8 +180,19 @@ describe('unit-numeric', function() {
                 assert.deepStrictEqual(run([1], [v]), [[1, n]], tag(v))
             }
             for (let v of INVALID) {
-                assert.deepStrictEqual(run([1], [v]), [[1, null]], tag(v))
+                assert.deepStrictEqual(run([1, 2], [v, 3]), [[1, null], [2, 3]], tag(v))
             }
+        })
+
+        it('沒有任何一點可畫(深度與值皆有效)之方法不列入, 其餘方法之順序不變', function() {
+            const names = (rows, depths) => getStCmpFS(rows, 'd', 0, 10, depths).item.data.map((d) => d.name)
+            for (let v of INVALID) {
+                assert.deepStrictEqual(names([{ 'a-FS': 1, 'b-FS': v, 'c-FS': 2 }, { 'a-FS': 1, 'b-FS': v, 'c-FS': 2 }], [1, 2]), ['a-FS', 'c-FS'], tag(v))
+                //有效值只在深度無效之列者亦同
+                assert.deepStrictEqual(names([{ 'a-FS': 1, 'b-FS': 5 }, { 'a-FS': 1, 'b-FS': 'NP' }], [v, 2]), ['a-FS'], tag(v))
+            }
+            assert.deepStrictEqual(names([{ 'a-FS': 'NP' }], [1]), [])
+            assert.deepStrictEqual(names([], []), [])
         })
 
     })
@@ -258,7 +269,7 @@ describe('unit-numeric', function() {
 
         it('數值門檻之落級與中點', function() {
             let grade = g([0, 5, 10, 15])
-            let cases = [[0, 'L0', 2.5], [4.9, 'L0', 2.5], [5, 'L1', 7.5], [14, 'L2', 12.5], [15, 'L3', (15 + 1e20) / 2], [99, 'L3', (15 + 1e20) / 2]]
+            let cases = [[0, 'L0', 2.5], [4.9, 'L0', 2.5], [5, 'L1', 7.5], [14, 'L2', 12.5], [15, 'L3', 15], [99, 'L3', 15], [1e20, 'L3', 15], [1e300, 'L3', 15]]
             for (let [v, l, value] of cases) {
                 let r = getLevelsAndValue(grade, v)
                 assert.strictEqual(r.value, value, `v=${v}`)
@@ -266,6 +277,21 @@ describe('unit-numeric', function() {
             }
             //低於最低門檻: 不取任何中點
             assert.strictEqual(getLevelsAndValue(grade, -1).value, null)
+        })
+
+        it('門檻極大時中點仍為有限值且落於該級', function() {
+            let r = getLevelsAndValue(g([1e308, 1.5e308, 1.7e308]), 1.6e308)
+            assert.strictEqual(Number.isFinite(r.value), true)
+            assert.strictEqual(mark(r), 'L1')
+        })
+
+        it('分級數須為大於等於0之整數(可為數字字串), 無效者沒有任何級', function() {
+            const n = (v) => getLevelsAndValue({ n: v, tv0: 0, tv1: 5, tv2: 10 }, 7).levels.length
+            assert.deepStrictEqual([0, 1, 2, '2'].map(n), [1, 2, 3, 3])
+            for (let v of [...INVALID, -1, 1.5, '1.5', 'abc', true, {}]) {
+                let r = getLevelsAndValue({ n: v, tv0: 0 }, 7)
+                assert.deepStrictEqual(r, { levels: [], value: null }, tag(v))
+            }
         })
 
         it('上限無效者該級為開放區間, 箭頭不落到更高級', function() {
@@ -304,7 +330,8 @@ describe('unit-numeric', function() {
             let r = getLevelsAndValue({ n: 2, tv0: '0', tv1: 5, tv2: 10, c0: 'green', c1: 'yellow', l0: 'A', l1: 'B' }, 7)
             assert.deepStrictEqual(r.levels.map((l) => [l.color, l.text]), [['', ''], ['yellow', 'B'], ['green', 'A']])
             assert.deepStrictEqual(r.levels.map((l) => l.delimiter), ['~', '~', '~'])
-            assert.deepStrictEqual(r.levels.map((l) => [l.vLow, l.vUp]), [[10, 1e20], [5, 10], [0, 5]])
+            assert.deepStrictEqual(r.levels.map((l) => [l.vLow, l.vUp]), [[10, Infinity], [5, 10], [0, 5]])
+            assert.deepStrictEqual(r.levels.map((l) => l.up), [Infinity, 10, 5])
         })
 
         it('門檻缺漏之級顯示為開放區間且不落入任何值', function() {
@@ -359,58 +386,91 @@ describe('unit-numeric', function() {
             return { box: [vm.widthInp, vm.heightInp], r: findOne(vn, 'WHighchartsVue').data.attrs.options }
         }
 
-        //WIDTH_BAD, 給了而非有效數字之寬: 除INVALID外另含Highcharts會算成NaN、1或其他尺寸者
-        const WIDTH_BAD = [...INVALID.filter((v) => v !== undefined), '50%', 'abc', '500px', '  ', true, false, [70], {}]
+        //SIZE_VALID, 大於0之有效數字; SIZE_BAD, 不可作為寬高者: 除INVALID與0、負數外另含Highcharts會算成NaN、1或其他尺寸者
+        const SIZE_VALID = VALID.filter(([, n]) => n > 0)
+        const SIZE_BAD = [...INVALID, ...VALID.filter(([, n]) => n <= 0).map(([v]) => v), 'abc', '500px', '  ', true, false, [70], {}]
 
-        it('chart.width給了而非有效數字者移除, 外框取400', function() {
-            for (let v of WIDTH_BAD) {
+        it('前提: 可用與不可用之寬高皆有案例', function() {
+            assert.ok(SIZE_VALID.length === 4 && SIZE_BAD.length === 22, `${SIZE_VALID.length}, ${SIZE_BAD.length}`)
+        })
+
+        it('chart.width未給、為0或負數、非有效數字者, 圖與外框皆為400', function() {
+            for (let v of [...SIZE_BAD, '50%']) {
                 let options = { chart: { type: 'column', width: v, height: 300 }, series: [] }
                 let { box, r } = getHc(options, 320)
-                assert.deepStrictEqual(r, { chart: { type: 'column', height: 300 }, series: [] }, tag(v))
+                assert.deepStrictEqual(r, { chart: { type: 'column', width: 400, height: 300 }, series: [] }, tag(v))
                 assert.deepStrictEqual(box, [400, 300], tag(v))
                 assert.ok(Object.is(options.chart.width, v), `不得改動使用端給予之物件 ${tag(v)}`)
             }
         })
 
-        it('chart.width為有效數字或未給者, 設定物件原樣傳遞', function() {
-            for (let [v, n] of VALID) {
-                let options = { chart: { width: v } }
-                let { box, r } = getHc(options, 320)
-                assert.ok(r === options, tag(v))
-                assert.deepStrictEqual(box, [n, 320], tag(v))
+        it('chart.height未給、為0或負數、非有效數字者, 圖與外框皆為組件height; 組件height亦不可用者為400', function() {
+            for (let v of SIZE_BAD) {
+                let { box, r } = getHc({ chart: { width: 500, height: v } }, 320)
+                assert.deepStrictEqual(r, { chart: { width: 500, height: 320 } }, tag(v))
+                assert.deepStrictEqual(box, [500, 320], tag(v))
+                ;({ box, r } = getHc({ chart: { width: 500 } }, v))
+                assert.deepStrictEqual(r, { chart: { width: 500, height: 400 } }, tag(v))
+                assert.deepStrictEqual(box, [500, 400], tag(v))
             }
+        })
+
+        it('只給組件height者, 傳給Highcharts之圖高與外框相同', function() {
             for (let options of [{}, { chart: {} }, { chart: { width: undefined } }, { chart: null }]) {
                 let { box, r } = getHc(options, 320)
-                assert.ok(r === options)
+                assert.deepStrictEqual(r, { chart: { width: 400, height: 320 } })
                 assert.deepStrictEqual(box, [400, 320])
             }
         })
 
-        it('chart.height只移除像數字而非有效數字者, 百分比等其餘寫法原樣傳遞', function() {
-            for (let v of ['0x10', '1e400', 'Infinity', Infinity, -Infinity]) {
-                let { box, r } = getHc({ chart: { width: 500, height: v } }, 320)
-                assert.deepStrictEqual(r, { chart: { width: 500 } }, tag(v))
-                assert.deepStrictEqual(box, [500, 320], tag(v))
-            }
-            for (let v of ['50%', '300px', 'NP', '-', '', null, undefined, NaN]) {
-                let options = { chart: { width: 500, height: v } }
+        it('寬高皆可用者設定物件原樣傳遞', function() {
+            for (let [v, n] of SIZE_VALID) {
+                let options = { chart: { width: v, height: v } }
                 let { box, r } = getHc(options, 320)
                 assert.ok(r === options, tag(v))
-                assert.deepStrictEqual(box, [500, 320], tag(v))
+                assert.deepStrictEqual(box, [n, n], tag(v))
             }
-            assert.deepStrictEqual(getHc({ chart: { width: '50%', height: '50%' } }, 320), { box: [400, 320], r: { chart: { height: '50%' } } }, '百分比只適用於height')
         })
 
-        it('WSptLiqPlotDepth未給寬(無深度軸標題者算出NaN)時, 傳給Highcharts之設定不含寬', function() {
+        it('chart.height為大於0之百分比者保留, 外框用組件height', function() {
+            let options = { chart: { width: 500, height: '50%' } }
+            let { box, r } = getHc(options, 320)
+            assert.ok(r === options)
+            assert.deepStrictEqual(box, [500, 320])
+            //寬不可用者仍補寬
+            for (let v of ['12.5%', '5%']) {
+                assert.deepStrictEqual(getHc({ chart: { height: v } }, 320), { box: [400, 320], r: { chart: { width: 400, height: v } } }, v)
+            }
+            //0%、負百分比與非數字百分比視為未給
+            for (let v of ['0%', '-5%', 'a%', '%', '50 % x']) {
+                assert.deepStrictEqual(getHc({ chart: { width: 500, height: v } }, 320).r, { chart: { width: 500, height: 320 } }, v)
+            }
+        })
+
+        it('補值時傳出複本, 就地改動內層後得到內容不同之新設定, 使用端之物件不變', function() {
+            let options = Vue.observable({ chart: {}, series: [{ data: [1] }] })
+            let vm = new (Vue.extend(WPlot2d))({ propsData: { options, height: 320 } })
+            let a = vm.optionsEff
+            options.series.push({ data: [2] })
+            let b = vm.optionsEff
+            assert.deepStrictEqual([a.series.length, b.series.length], [1, 2])
+            assert.deepStrictEqual(Object.keys(options.chart), [])
+        })
+
+        it('未給options或給null者不渲染, 給空物件者渲染', function() {
+            const has = (propsData) => mk(WPlot2d, propsData).vn.tag === 'div'
+            assert.deepStrictEqual([has({}), has({ options: undefined }), has({ options: null }), has({ options: {} })], [false, false, false, true])
+        })
+
+        it('WSptLiqPlotDepth未給寬(無深度軸標題者算出NaN)時, 傳給Highcharts之寬為400', function() {
             let st = { key: 'N60', valueTitle: 'N60', depthTitle: '', depthMin: 0, depthMax: 10, height: 300, plotType: 'line+marker', item: { name: 'N60', data: [[1, 10], [5, 30]] } }
             let getOptions = (o) => findOne(mk(WSptLiqPlotDepth, { st: { ...st, ...o } }).vn, 'WPlot2d').componentOptions.propsData.options
             let options = getOptions({})
             assert.ok(Number.isNaN(options.chart.width), '前提: 未給寬時算出NaN')
             let { box, r } = getHc(options, 320)
             assert.deepStrictEqual(box, [400, 300])
-            assert.ok(!('width' in r.chart))
-            assert.strictEqual(r.chart.height, 300)
-            assert.ok(r.series === options.series)
+            assert.deepStrictEqual([r.chart.width, r.chart.height], [400, 300])
+            assert.deepStrictEqual(r.series, options.series)
             //有給寬者照用
             let given = getOptions({ width: 500 })
             assert.ok(getHc(given, 320).r === given)

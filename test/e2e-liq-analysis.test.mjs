@@ -8,8 +8,8 @@ import calcLiquefaction from 'w-geo/src/calcLiquefaction.mjs'
 import dig from 'wsemi/src/dig.mjs'
 import isnum from 'wsemi/src/isnum.mjs'
 import isenum from 'wsemi/src/isenum.mjs'
-import { buildUmd, useTmpDir, openPage, setRows, cellsByCol, rowCount, headerCell, typeIntoFloatingFilter, waitRowCount, scrollToCol, collectAllCells, checkboxStates, checkboxLocator, plotNames, plotCount, compState } from './tools/e2e-setup.mjs'
-import { waitUntilExist, pollUntil, waitGridIdle } from './tools/e2eLib.mjs'
+import { buildUmd, prepareBrowser, useTmpDir, openPage, setRows, cellsByCol, rowCount, headerCell, typeIntoFloatingFilter, waitRowCount, scrollToCol, collectAllCells, checkboxStates, checkboxLocator, plotNames, plotCount, compState } from './tools/e2e-setup.mjs'
+import { waitUntilExist, pollUntil, waitGridIdle, LAUNCH_HOOK_TIMEOUT_MS } from './tools/e2eLib.mjs'
 import { getRowsLiq, getRowsLiqForColType, getRowsLiqForDepthFloat } from './fixtures/rowsLiq.mjs'
 
 
@@ -143,6 +143,8 @@ describe('e2e-liq-analysis', function() {
     let tmp = useTmpDir('liq-analysis')
 
     before(async function() {
+        this.timeout(LAUNCH_HOOK_TIMEOUT_MS)
+        await prepareBrowser()
         await buildUmd(tmp.dir)
     })
 
@@ -1200,6 +1202,30 @@ describe('e2e-liq-analysis', function() {
                 assert.strictEqual((await headerCell(page, id).innerText()).trim(), ks[i], '表頭為原名')
                 assert.strictEqual((await cellsByCol(page))[id][1].trim(), String(71 + 10 * i), '儲存格')
             }
+            assert.deepStrictEqual((await compState(page)).errs, [])
+        }
+        finally {
+            await ctx.close()
+        }
+    })
+
+
+    //E2E-028 R12: 儲存格之值照原字元顯示, 不解析其中之標籤與實體字樣; 表頭只有上下標標籤與單位生效
+    it('R12 儲存格之值照原字元顯示', async function() {
+        let rows = getRowsLiq()
+        let vals = ['<b>a</b>', 'a &amp; b', 'x<sub>1</sub>', '1 < 2 & 3 > 2']
+        vals.forEach((v, i) => {
+            rows[i].sampleId = v
+        })
+        let ctx = await openPage({ rows, initProps: { kpHead: { sampleId: '<b>S</b> &amp; m<sub>1</sub>(kN/m3)' } } })
+        try {
+            let { page } = ctx
+            await scrollToCol(page, 'sampleId')
+            assert.deepStrictEqual((await cellsByCol(page)).sampleId.slice(0, vals.length), vals)
+            let h = headerCell(page, 'sampleId')
+            assert.strictEqual((await h.innerText()).replace(/\s+/g, ' ').trim(), '<b>S</b> &amp; m1(kN/m3)', '表頭可見文字')
+            assert.deepStrictEqual([await h.locator('b').count(), await h.locator('sub').count(), await h.locator('sup').count()], [0, 1, 1], '表頭只有上下標標籤生效')
+            assert.strictEqual(await page.locator('.ag-center-cols-container b, .ag-center-cols-container sub').count(), 0, '儲存格不得有由資料值產生之標籤')
             assert.deepStrictEqual((await compState(page)).errs, [])
         }
         finally {

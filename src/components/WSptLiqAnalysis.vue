@@ -103,7 +103,7 @@
                     v-bind="optionsTable"
                 >
                     <template v-slot:head-render="props">
-                        <span v-if="hasHeadHtml(props.key)" v-html="props.value"></span>
+                        <span v-if="hasHeadHtml(props.key)" v-html="getTitleHtml(props.value)"></span>
                         <span v-else>{{props.value}}</span>
                     </template>
                     <template v-slot:cell-render="props">
@@ -151,12 +151,18 @@ import map from 'lodash-es/map.js'
 import size from 'lodash-es/size.js'
 import cloneDeep from 'lodash-es/cloneDeep.js'
 import isEqual from 'lodash-es/isEqual.js'
-import cstr from 'wsemi/src/cstr.mjs'
+import isstr from 'wsemi/src/isstr.mjs'
+import isestr from 'wsemi/src/isestr.mjs'
+import replace from 'wsemi/src/replace.mjs'
+import getErrorMessage from 'wsemi/src/getErrorMessage.mjs'
 import WIcon from 'w-component-vue/src/components/WIcon.vue'
 import WCheckbox from 'w-component-vue/src/components/WCheckbox.vue'
 import WTableEdit from 'w-table-vue/src/components/WTableEdit.vue'
 import WSptLiqPlotDepthsWithGradesAndTools from './WSptLiqPlotDepthsWithGradesAndTools.vue'
 import spc2html from '../js/spc2html.mjs'
+import title2html from '../js/title2html.mjs'
+import escapeHTML from '../js/escapeHTML.mjs'
+import getRowVal from '../js/getRowVal.mjs'
 import getCellText from '../js/getCellText.mjs'
 import getIdig from '../js/getIdig.mjs'
 import getKeyStsSelects from '../js/getKeyStsSelects.mjs'
@@ -176,9 +182,9 @@ import getENum from '../js/getENum.mjs'
  *
  * 計算結果中來源為文字之數值欄會於顯示文字不變之前提下轉為數值並使用數值過濾器，其餘有值之欄使用文字過濾器；數值過濾比對原值而非依kpDig取位後之顯示值(例如顯示15.275之原值15.274999999999999以15.275過濾不中)
  *
- * 儲存格值以HTML解析呈現(同既有語意)，rows不得含未經處理之不可信文字；'-err'與'-stateFS'欄之值為HTML實體字串，匯出值與rows插槽亦為實體字串，文字過濾須以實體字串比對
+ * 儲存格與提示框之值一律以文字顯示，欄名只有單位之上標與sub、sup標籤生效，其餘標籤與字元以文字顯示；'-err'與'-stateFS'欄之值為HTML實體字串，匯出值與rows插槽亦為實體字串，文字過濾須以實體字串比對
  *
- * 各輸入之更新：unitSvSvp、kpHead、kpDig、kpTransRowKey、depthTitle、keysOrder以內容比較，內容不變者(例如模板內之字面值隨父層重繪而為新物件)不重新分析，就地改內容者仍重新分析；sptMethodsSelects之內容與上次所給相同者不覆寫使用者之勾選，不同者(含就地改)才同步；rows因數據量大不比較內容，給予新陣列即重新分析，故不可於模板內寫字面值，亦不可以每次重繪皆產生新陣列之運算式給予，否則分析失敗而父層於error事件更新畫面時會反覆分析。同一輪改變多項輸入只分析一次
+ * 各輸入之更新：unitSvSvp、kpHead、kpDig、kpTransRowKey、depthTitle、keysOrder以內容比較，內容不變者(例如模板內之字面值隨父層重繪而為新物件)不重新分析，就地改內容者仍重新分析；sptMethodsSelects之內容與上次所給相同者不覆寫使用者之勾選，不同者(含就地改)才同步；rows因數據量大不比較內容，給予新陣列、以push或splice等方法增減列、改既有列之既有欄位值皆重新分析，以索引換列(rows[0]=新列)、新增原無之欄位與改動已凍結之列則不會(Vue 2之限制)，須給予新陣列，故不可於模板內寫字面值，亦不可以每次重繪皆產生新陣列之運算式給予，否則分析失敗而父層於error事件更新畫面時會反覆分析。同一輪改變多項輸入只分析一次
  *
  * 分析(含w-geo計算)拋出例外時，不顯示表格與繪圖並於組件內顯示錯誤訊息，同時發出error事件；輸入rows為空時視為尚無數據，不計算亦不視為錯誤
  *
@@ -193,10 +199,10 @@ import getENum from '../js/getENum.mjs'
  * @vue-prop {Array} [sptMethods] 輸入可供勾選之液化分析方法字串陣列，預設['sptSeed','sptHBF2012','sptHBF2017','sptNCEER','sptJRA1996','sptJRA2017','sptTY']
  * @vue-prop {Array} [sptMethodsSelects] 輸入已勾選之液化分析方法字串陣列，可使用.sync雙向綁定，內容與上次所給相同者維持使用者之勾選，預設['sptHBF2017','sptJRA2017']
  * @vue-prop {String} [unitSvSvp='MPa'] 輸入應力單位字串，供取代kpHead內之'{unitSvSvp}'標記，預設'MPa'
- * @vue-prop {Array} [rows=[]] 輸入各深度之土層與試驗數據物件陣列，給予新陣列即重新分析，不可於模板內寫字面值或每次重繪皆產生新陣列，預設[]
+ * @vue-prop {Array} [rows=[]] 輸入各深度之土層與試驗數據物件陣列，給予新陣列、以push或splice等方法增減列、改既有列之既有欄位值皆重新分析，不可於模板內寫字面值或每次重繪皆產生新陣列，預設[]
  * @vue-prop {Object} [kpTransRowKey] 輸入rows各欄位key之轉換對照物件，key為輸入資料欄位key，值為分析用欄位key，預設已提供SPTN、Gt_dry、Gt_sat、ctFine、code、USCS等對照
- * @vue-prop {Object} [kpHead] 輸入分析用欄位key對應表格標題與繪圖軸標題之物件，值可使用底線與上下標語法，並可使用'{unitSvSvp}'標記代表應力單位，各標題(無對應者為欄位key)須彼此相異且不得為'Geolayer'或'All-cmpFS'，預設已提供PGA、depth、waterLevel、WC、PI、FC、γ、σ等對照
- * @vue-prop {Object} [kpDig] 輸入分析用欄位key對應表格數值取用小數點位數之物件，預設已提供depth、N60、WC、γ、σ、D10等對照
+ * @vue-prop {Object} [kpHead] 輸入分析用欄位key對應表格標題與繪圖軸標題之物件，值可使用sub與sup標籤，並可使用'{unitSvSvp}'標記代表應力單位，非字串之標題略過而以欄位key顯示，各標題(無對應者為欄位key)須彼此相異且不得為'Geolayer'或'All-cmpFS'，預設已提供PGA、depth、waterLevelUsual、waterLevelDesign、WC、PI、FC、γ、σ等對照
+ * @vue-prop {Object} [kpDig] 輸入分析用欄位key對應表格數值取用小數點位數之物件，位數須為0至100之整數，為0時取整數，無效者顯示原值，預設已提供depth、N60、WC、γ、σ、D10等對照
  * @vue-prop {Array} [keyParamSelects] 輸入預設勾選繪圖參數之過濾設定物件陣列，套用於首次出現與日後新出現之參數(例如新勾選液化分析方法後其-FS、-PL、-stlTS、-stlIY等)，已出現參數之勾選結果不因此改變，物件可給予keyFull(需完全相同)或keyPart(需部份含有)，預設已提供Geolayer、N60、FC(%)、-FS、-cmpFS、-PL、-stl等過濾
  * @vue-prop {Array} [keysOrder=[]] 輸入優先排列之分析用欄位key(kpTransRowKey轉換後)字串陣列，以欄位key而非kpHead之標題比對，未列者依內建順序，不存在之欄位略過，預設[]
  * @vue-prop {String} [depthTitle='Depth(m)'] 輸入繪圖深度軸標題字串，預設'Depth(m)'
@@ -394,19 +400,19 @@ export default {
         },
         optionsPic: {
             type: Object,
-            default: () => {},
+            default: () => ({}),
         },
         optionsTable: { //提供組件WTableEdit額外參數
             type: Object,
-            default: () => {},
+            default: () => ({}),
         },
         optionsToolPlot: { //提供組件WSptLiqPlotDepthsWithGradesAndTools額外參數
             type: Object,
-            default: () => {},
+            default: () => ({}),
         },
         optionsMethodData: {
             type: Object,
-            default: () => {},
+            default: () => ({}),
         },
     },
     data: function() {
@@ -555,14 +561,14 @@ export default {
 
         textMethods: function() {
             let vo = this
-            let t = get(vo, 'optionsMethodData.textMethods', 'Methods') //液化分析方法
-            return t
+            let t = get(vo, 'optionsMethodData.textMethods')
+            return isstr(t) ? t : 'Methods' //液化分析方法
         },
 
         textTable: function() {
             let vo = this
-            let t = get(vo, 'optionsMethodData.textTable', 'Table data') //數據表格
-            return t
+            let t = get(vo, 'optionsMethodData.textTable')
+            return isstr(t) ? t : 'Table data' //數據表格
         },
 
         hasSelects: function() {
@@ -587,10 +593,19 @@ export default {
             let vo = this
             let { kpHead, unitSvSvp } = vo.settingsTrans
             let kp = {}
-            each(kpHead, (v, k) => {
-                if (v.indexOf('{unitSvSvp}') >= 0) {
-                    v = v.replaceAll('{unitSvSvp}', unitSvSvp)
+            each(Object.keys(kpHead || {}), (k) => {
+
+                //v, 非字串(null、數字等)之標題視為未給, 該欄以欄位key顯示
+                let v = kpHead[k]
+                if (!isstr(v)) {
+                    return true //跳出換下一個
                 }
+
+                //replace, 單位以字面取代, 單位內之$等字元不具特殊意義
+                if (isestr(v) && isstr(unitSvSvp)) {
+                    v = replace(v, '{unitSvSvp}', unitSvSvp)
+                }
+
                 kp[k] = spc2html(v)
             })
             return kp
@@ -630,7 +645,7 @@ export default {
                 vo.optTable = {}
                 vo.rowsAna = []
                 vo.sts = []
-                vo.errMsg = cstr(get(err, 'message', '')) || cstr(err) || 'Error'
+                vo.errMsg = getErrorMessage(err) || 'Error'
 
                 //emit, 於nextTick發出, 避免在computed(渲染期間)內同步觸發使用端handler, 元件已銷毀則不再發出
                 vo.$nextTick(() => {
@@ -752,8 +767,15 @@ export default {
             //idig, kpDig內有給予該欄位小數位數時取位
             let idig = getIdig(vo.settingsTrans.kpDig, k)
 
-            //getCellText, 輸出供v-html使用, -err與-stateFS欄之值已於分析時escapeHTML, 故顯示為原字元
-            return getCellText(v, idig)
+            //t
+            let t = getCellText(v, idig)
+
+            //輸出供v-html使用, 儲存格一律以文字顯示: -err與-stateFS欄之值已於分析時escapeHTML, 不可重複轉換; 其餘欄於此轉換
+            return isLongTextKey(k) ? t : escapeHTML(t)
+        },
+
+        getTitleHtml: function(text) {
+            return title2html(text)
         },
 
         evSuccess: function(msg) {
@@ -769,7 +791,7 @@ export default {
 
             let vo = this
 
-            let b = get(vo.kpMehtodSelect, m, false)
+            let b = getRowVal(vo.kpMehtodSelect, m) === true
             // console.log('getMethodCheck', b)
 
             return b

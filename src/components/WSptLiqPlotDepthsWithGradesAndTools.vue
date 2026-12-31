@@ -46,7 +46,7 @@
                             @input="(v)=>{modifyParamCheck(pi,v)}"
                         >
                             <template v-slot:text="props">
-                                <span v-html="props.text"></span>
+                                <span v-html="getTitleHtml(props.text)"></span>
                             </template>
                         </WCheckbox>
                     </div>
@@ -259,8 +259,12 @@ import get from 'lodash-es/get.js'
 import each from 'lodash-es/each.js'
 import map from 'lodash-es/map.js'
 import size from 'lodash-es/size.js'
-import pull from 'lodash-es/pull.js'
+import filter from 'lodash-es/filter.js'
+import uniq from 'lodash-es/uniq.js'
+import pullAll from 'lodash-es/pullAll.js'
+import isEqual from 'lodash-es/isEqual.js'
 import cloneDeep from 'lodash-es/cloneDeep.js'
+import isobj from 'wsemi/src/isobj.mjs'
 import isestr from 'wsemi/src/isestr.mjs'
 import debounce from 'wsemi/src/debounce.mjs'
 import domConvertToPic from 'wsemi/src/domConvertToPic.mjs'
@@ -271,7 +275,9 @@ import WButtonChip from 'w-component-vue/src/components/WButtonChip.vue'
 import WSwitch from 'w-component-vue/src/components/WSwitch.vue'
 import WSlider from 'w-component-vue/src/components/WSlider.vue'
 import WSptLiqPlotDepthsWithGrades from './WSptLiqPlotDepthsWithGrades.vue'
-import getENum from '../js/getENum.mjs'
+import getSize from '../js/getSize.mjs'
+import getRowVal from '../js/getRowVal.mjs'
+import title2html from '../js/title2html.mjs'
 
 
 /**
@@ -282,7 +288,7 @@ import getENum from '../js/getENum.mjs'
  * 具名插槽(slot)：'zone-top'為繪圖區上方之資訊區塊，需開啟鑽孔與潛勢資訊才會顯示
  *
  * @vue-prop {Array} [sts=[]] 輸入多個繪圖狀態物件陣列，可由getSts產生，格式同WSptLiqPlotDepths之sts，預設[]
- * @vue-prop {Array} [keyStsSelects=[]] 輸入欲繪製參數之key字串陣列，可使用.sync雙向綁定，預設[]
+ * @vue-prop {Array} [keyStsSelects=[]] 輸入欲繪製參數之key字串陣列，可使用.sync雙向綁定，內容與上次所給相同者(例如模板內之字面值隨父層重繪而為新陣列)維持使用者之勾選，不同者(含就地改)才同步，預設[]
  * @vue-prop {Object} [optionsPic={}] 輸入繪圖設定物件，鍵值同WSptLiqPlotDepthsWithGrades之optionsPic並向下傳遞，其中geocolMergeSameLayers由工具區之土柱合併重複開關複寫，預設{}
  * @vue-prop {String} [textParams='Parameters'] 輸入參數勾選區標題字串，預設'Parameters'
  * @vue-prop {String} [textTools='Tools'] 輸入工具區標題字串，預設'Tools'
@@ -300,7 +306,7 @@ import getENum from '../js/getENum.mjs'
  * @vue-prop {Array} [groupParams.flts] 輸入分組內參數過濾設定物件陣列，預設無
  * @vue-prop {String} [groupParams.flts.keyFull] 輸入需完全相同之參數key字串，預設無
  * @vue-prop {String} [groupParams.flts.keyPart] 輸入需部份含有之參數key字串，與keyFull擇一給予且優先使用，預設無
- * @vue-prop {String} [groupParams.flts.text] 輸入參數顯示文字字串，給予'{key}'代表直接顯示參數key，預設無
+ * @vue-prop {String} [groupParams.flts.text] 輸入參數顯示文字字串，給予'{key}'代表直接顯示參數key，可使用sub與sup標籤，其餘標籤與字元以文字顯示，預設無
  * @vue-data {Boolean} plotWithLine 儲存是否繪製折線布林值，關閉時各參數圖改以散點繪製
  * @vue-data {Number} plotWidth 儲存數據圖寬度數字，單位px
  * @vue-data {Number} plotHeight 儲存數據圖高度數字，單位px
@@ -336,7 +342,7 @@ export default {
         },
         optionsPic: {
             type: Object,
-            default: () => {},
+            default: () => ({}),
         },
         textParams: {
             type: String,
@@ -591,7 +597,10 @@ export default {
             mdiTools,
             mdiChartScatterPlot,
 
-            dbc: debounce(),
+            //各滑桿各有防抖動, 不可共用, 否則先調整者未生效前即被後調整者取代
+            dbcGeocolPlotWidth: debounce(),
+            dbcPlotWidth: debounce(),
+            dbcPlotHeight: debounce(),
 
             plotWithLine: true,
             plotWidth: 260,
@@ -611,22 +620,37 @@ export default {
 
         }
     },
+    created: function() {
+        let vo = this
+
+        //供computed比對內容之非響應式紀錄; 刻意不放入data, 否則computed會因自己寫入之欄位而再次觸發
+        vo.selsGiven = null //使用端上次所給之勾選
+        vo.selsNow = [] //目前之勾選(同keyStsSelectsTrans)
+    },
+    beforeDestroy: function() {
+        let vo = this
+
+        //丟棄尚未生效之滑桿調整
+        vo.dbcGeocolPlotWidth.cancel()
+        vo.dbcPlotWidth.cancel()
+        vo.dbcPlotHeight.cancel()
+    },
     computed: {
 
         changeGroupParams: function() {
             let vo = this
 
-            //ks
-            let ks = map(vo.sts, 'key')
+            //ks, 尚未歸屬群組之參數key
+            let ks = uniq(filter(map(vo.sts, 'key'), isestr))
             // console.log('sts ks', ks)
 
             //piss
             let piss = []
-            each(vo.groupParams, (gc) => {
+            each(filter(vo.groupParams, isobj), (gc) => {
 
                 //pis
                 let pis = []
-                each(gc.flts, (flt) => {
+                each(filter(gc.flts, isobj), (flt) => {
                     // console.log('flt', JSON.stringify(flt))
 
                     //_pis
@@ -665,8 +689,8 @@ export default {
                     })
                     // console.log('_pis', cloneDeep(_pis))
 
-                    //pull
-                    pull(ks, map(_pis, 'key'))
+                    //pullAll, 已歸屬者移除, 使各參數只歸於最先匹配者
+                    pullAll(ks, map(_pis, 'key'))
                     // console.log('ks', cloneDeep(ks))
 
                     //merge
@@ -700,26 +724,25 @@ export default {
         changeKeyStsSelects: function() {
             let vo = this
 
-            //keyStsSelects
-            let keyStsSelectsTrans = vo.keyStsSelects
+            //sels, 取複本: 使就地改內容亦觸發, 且上次所給者不隨使用端就地改變
+            let sels = map(vo.keyStsSelects)
 
-            //kpPis
+            //check, 內容同上次所給者(例如模板內之字面值隨父層重繪而為新陣列)維持使用者之勾選, 不同者才以所給取代
+            if (!isEqual(sels, vo.selsGiven)) {
+                vo.selsGiven = sels
+                vo.selsNow = sels
+            }
+
+            //kpPis, 依目前之各圖重新對照
+            let kpSels = new Set(vo.selsNow)
             let kpPis = {}
-            each(vo.sts, (v) => {
-                let k = v.key
-                let b = false
-                each(vo.keyStsSelects, (_k) => {
-                    if (k === _k) {
-                        b = true
-                        return false //跳出
-                    }
-                })
-                kpPis[k] = b
+            each(filter(vo.sts, isobj), (v) => {
+                kpPis[v.key] = kpSels.has(v.key)
             })
             // console.log('kpPis', kpPis)
 
             //save
-            vo.keyStsSelectsTrans = keyStsSelectsTrans
+            vo.keyStsSelectsTrans = vo.selsNow
             vo.kpPis = kpPis
 
             return ''
@@ -730,11 +753,11 @@ export default {
 
             //sts
             let sts = []
-            each(vo.sts, (v) => {
+            each(filter(vo.sts, isobj), (v) => {
                 // console.log(v)
 
                 //b
-                let b = get(vo.kpPis, v.key, false)
+                let b = vo.getParamCheck(v)
                 // console.log(v.key, b)
 
                 //check
@@ -743,14 +766,14 @@ export default {
                 }
                 // console.log(v.key, v)
 
-                //width, st.width非有效數字時用工具區之寬度
-                let width = getENum(get(v, 'width'), vo.plotWidth)
+                //width, st.width非大於0之有效數字時用工具區之寬度
+                let width = getSize(get(v, 'width'), vo.plotWidth)
                 if (v.key === 'Geolayer') {
                     width = vo.geocolPlotWidth
                 }
 
                 //height
-                let height = getENum(get(v, 'height'), vo.plotHeight)
+                let height = getSize(get(v, 'height'), vo.plotHeight)
 
                 //plotType
                 let plotType = get(v, 'plotType', '')
@@ -817,8 +840,8 @@ export default {
 
             let vo = this
 
-            //dbc
-            vo.dbc(() => {
+            //dbcGeocolPlotWidth
+            vo.dbcGeocolPlotWidth(() => {
                 vo.geocolPlotWidth = geocolPlotWidth
                 // console.log('dbc geocolPlotWidth', geocolPlotWidth)
             })
@@ -830,8 +853,8 @@ export default {
 
             let vo = this
 
-            //dbc
-            vo.dbc(() => {
+            //dbcPlotWidth
+            vo.dbcPlotWidth(() => {
                 vo.plotWidth = plotWidth
                 // console.log('dbc plotWidth', plotWidth)
             })
@@ -843,8 +866,8 @@ export default {
 
             let vo = this
 
-            //dbc
-            vo.dbc(() => {
+            //dbcPlotHeight
+            vo.dbcPlotHeight(() => {
                 vo.plotHeight = plotHeight
                 // console.log('dbc plotHeight', plotHeight)
             })
@@ -870,6 +893,11 @@ export default {
                 //b64
                 let b64 = await domConvertToPic(ele, { scale: 3 })
 
+                //check, 等待轉圖期間元件已銷毀則不下載
+                if (vo._isDestroyed || vo._isBeingDestroyed) {
+                    return
+                }
+
                 //downloadFileFromB64
                 downloadFileFromB64('plot.png', b64)
 
@@ -894,10 +922,14 @@ export default {
 
             let vo = this
 
-            let b = get(vo.kpPis, pi.key, false)
+            let b = getRowVal(vo.kpPis, pi.key) === true
             // console.log('getParamCheck', b)
 
             return b
+        },
+
+        getTitleHtml: function(text) {
+            return title2html(text)
         },
 
         modifyParamCheck: function(pi, b) {
@@ -922,11 +954,12 @@ export default {
             // console.log('keyStsSelectsTrans', keyStsSelectsTrans)
 
             //update
+            vo.selsNow = keyStsSelectsTrans
             vo.keyStsSelectsTrans = keyStsSelectsTrans
             vo.kpPis = kpPis
 
-            //emit
-            vo.$emit('update:keyStsSelects', keyStsSelectsTrans)
+            //emit, 給予複本, 使用端日後就地改動不影響內部
+            vo.$emit('update:keyStsSelects', [...keyStsSelectsTrans])
 
         },
 

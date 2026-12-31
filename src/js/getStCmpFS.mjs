@@ -1,10 +1,12 @@
 import get from 'lodash-es/get.js'
 import each from 'lodash-es/each.js'
 import filter from 'lodash-es/filter.js'
+import map from 'lodash-es/map.js'
 import getltdtkeys from 'wsemi/src/getltdtkeys.mjs'
 import cvRows from './cvRows.mjs'
 import getENum from './getENum.mjs'
 import getRowVal from './getRowVal.mjs'
+import hasPoint from './hasPoint.mjs'
 
 
 function getStCmpFS(rows, depthTitle, depthMin, depthMax, depths) {
@@ -16,6 +18,11 @@ function getStCmpFS(rows, depthTitle, depthMin, depthMax, depths) {
 
     //rows, 非物件之列視為無任何欄位
     rows = cvRows(rows)
+
+    //ks, 沒有任何一點可畫之方法不列入, 使圖例不出現空線(判準同getSts之各參數圖)
+    ks = filter(ks, (k) => {
+        return hasPoint(depths, map(rows, (row) => getRowVal(row, k)))
+    })
 
     //ds
     let ds = []

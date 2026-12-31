@@ -128,11 +128,20 @@
 import get from 'lodash-es/get.js'
 import map from 'lodash-es/map.js'
 import filter from 'lodash-es/filter.js'
+import isobj from 'wsemi/src/isobj.mjs'
 import iseobj from 'wsemi/src/iseobj.mjs'
+import isestr from 'wsemi/src/isestr.mjs'
+import isbol from 'wsemi/src/isbol.mjs'
+import getOptReader from 'wsemi/src/getOptReader.mjs'
 import getENum from '../js/getENum.mjs'
+import getSize from '../js/getSize.mjs'
 import WSoilColumn from './WSoilColumn.vue'
 import WSptLiqPlotDepth from './WSptLiqPlotDepth.vue'
 import getDefChart from '../js/getDefChart.mjs'
+
+
+//getRdPic, 取得optionsPic之讀取器, 各鍵給了而無效者取預設; 讀取器會留存讀過之值, 故各計算屬性每次計算各取一份, 不可共用, 否則就地改動後仍為舊值
+let getRdPic = (vo) => getOptReader('w-geo-vue WSptLiqPlotDepths', vo.optionsPic)
 
 
 /**
@@ -158,8 +167,8 @@ import getDefChart from '../js/getDefChart.mjs'
  * @vue-computed {Object} stGl 回傳土柱圖之繪圖狀態物件，若sts第1筆非土柱圖則回傳null
  * @vue-computed {Boolean} hasGeolayer 回傳是否繪製土柱圖布林值
  * @vue-computed {Number} waterLevel 回傳地下水位深度數字，單位m，非有效數字時為0
- * @vue-computed {Number} geocolWidth 回傳土柱圖寬度數字，非有效數字時為undefined(沿用WSoilColumn預設)
- * @vue-computed {Number} geocolHeight 回傳土柱圖高度數字，非有效數字時為undefined(沿用WSoilColumn預設)
+ * @vue-computed {Number} geocolWidth 回傳土柱圖寬度數字，非大於0之有效數字時為undefined(沿用WSoilColumn預設)
+ * @vue-computed {Number} geocolHeight 回傳土柱圖高度數字，非大於0之有效數字時為undefined(沿用WSoilColumn預設)
  * @vue-computed {Array} stOthers 回傳土柱圖以外之各參數繪圖狀態物件陣列，且非最左側者自動清除深度軸標題
  * @vue-computed {Number} zoneTopHeight 回傳繪圖上方插槽區塊高度數字
  * @vue-computed {Number} zoneBottomHeight 回傳繪圖下方插槽區塊高度數字
@@ -179,7 +188,7 @@ export default {
         },
         optionsPic: {
             type: Object,
-            default: () => {},
+            default: () => ({}),
         },
     },
     data: function() {
@@ -239,15 +248,15 @@ export default {
             return wl
         },
 
-        //土柱圖寬高, 非有效數字者視為未給(沿用WSoilColumn預設)
+        //土柱圖寬高, 非大於0之有效數字者視為未給(沿用WSoilColumn預設)
         geocolWidth: function() {
             let vo = this
-            return getENum(get(vo, 'stGl.width'), undefined)
+            return getSize(get(vo, 'stGl.width'), undefined)
         },
 
         geocolHeight: function() {
             let vo = this
-            return getENum(get(vo, 'stGl.height'), undefined)
+            return getSize(get(vo, 'stGl.height'), undefined)
         },
 
         stOthers: function() {
@@ -256,8 +265,7 @@ export default {
             let vo = this
 
             let stOthers = filter(vo.sts, (v) => {
-                let key = get(v, 'key', '')
-                return key !== 'Geolayer'
+                return isobj(v) && v.key !== 'Geolayer' //null等非物件之項不出圖, 亦不影響其他圖
             })
             // console.log('stOthers', stOthers)
 
@@ -292,31 +300,31 @@ export default {
 
         geocolKeyValueStart: function() {
             let vo = this
-            let r = get(vo, 'optionsPic.geocolKeyValueStart', 'depthStart')
+            let r = getRdPic(vo)('geocolKeyValueStart', 'depthStart', isestr, 'a non-empty string')
             return r
         },
 
         geocolKeyValueEnd: function() {
             let vo = this
-            let r = get(vo, 'optionsPic.geocolKeyValueEnd', 'depthEnd')
+            let r = getRdPic(vo)('geocolKeyValueEnd', 'depthEnd', isestr, 'a non-empty string')
             return r
         },
 
         geocolKeyText: function() {
             let vo = this
-            let r = get(vo, 'optionsPic.geocolKeyText', 'description')
+            let r = getRdPic(vo)('geocolKeyText', 'description', isestr, 'a non-empty string')
             return r
         },
 
         geocolKeyLegendCode: function() {
             let vo = this
-            let r = get(vo, 'optionsPic.geocolKeyLegendCode', 'legendCode')
+            let r = getRdPic(vo)('geocolKeyLegendCode', 'legendCode', isestr, 'a non-empty string')
             return r
         },
 
         geocolMergeSameLayers: function() {
             let vo = this
-            let r = get(vo, 'optionsPic.geocolMergeSameLayers', false)
+            let r = getRdPic(vo)('geocolMergeSameLayers', false, isbol, 'a boolean')
             return r
         },
 
@@ -344,7 +352,7 @@ export default {
     methods: {
 
         getWidth: function(opt) {
-            return getENum(get(opt, 'chart.width'), 400)
+            return getSize(get(opt, 'chart.width'), 400)
         },
 
     }

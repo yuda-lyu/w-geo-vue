@@ -68,19 +68,20 @@
 <script>
 import get from 'lodash-es/get.js'
 import each from 'lodash-es/each.js'
-import findLast from 'lodash-es/findLast.js'
-import ispint from 'wsemi/src/ispint.mjs'
+import find from 'lodash-es/find.js'
 import iseobj from 'wsemi/src/iseobj.mjs'
 import dig from 'wsemi/src/dig.mjs'
 import cstr from 'wsemi/src/cstr.mjs'
 import WLevelGrade from 'w-component-vue/src/components/WLevelGrade.vue'
 import WSptLiqPlotDepths from './WSptLiqPlotDepths.vue'
 import getENum from '../js/getENum.mjs'
+import getDigits from '../js/getDigits.mjs'
+import getRowVal from '../js/getRowVal.mjs'
 import getLevelsAndValue from '../js/getLevelsAndValue.mjs'
 
 
 /**
- * 於WSptLiqPlotDepths各參數圖上方添加分級評估結果，取用各參數圖數據最深處之值，並依kpGrade之分級門檻繪製等級條與顯示數值
+ * 於WSptLiqPlotDepths各參數圖上方添加分級評估結果，取用各參數圖數據最深處之值(深度最大之列，不依列之先後，同深度者取後者)，並依kpGrade之分級門檻繪製等級條與顯示數值
  *
  * 分級僅套用於key含有kpGrade各鍵之參數圖(預設為'-PL'、'-stlTS'、'-stlIY')，其餘參數圖不顯示分級。開啟分級時會自動給予optionsPic之zoneTopHeight為115，可由外部optionsPic覆蓋
  *
@@ -91,9 +92,9 @@ import getLevelsAndValue from '../js/getLevelsAndValue.mjs'
  * @vue-prop {Object} [optionsPic={}] 輸入繪圖設定物件，除下列鍵值外，其餘鍵值同WSptLiqPlotDepths之optionsPic並向下傳遞，預設{}
  * @vue-prop {Object} [optionsPic.kpGrade] 輸入參數關鍵字對應分級設定物件，key為參數關鍵字(如'-PL'、'-stlTS'、'-stlIY')，值為分級設定物件，未給予時使用內建預設分級
  * @vue-prop {String} [optionsPic.kpGrade.title] 輸入分級標題字串，預設無
- * @vue-prop {Number} [optionsPic.kpGrade.valueDig] 輸入分級數值取用小數點位數數字，預設無
+ * @vue-prop {Number} [optionsPic.kpGrade.valueDig] 輸入分級數值取用小數點位數整數，須為0至100，為0時取整數，未給或無效時顯示原值，預設無
  * @vue-prop {String} [optionsPic.kpGrade.unit] 輸入分級數值單位字串，預設無
- * @vue-prop {Number} [optionsPic.kpGrade.n] 輸入分級門檻數量數字，預設無
+ * @vue-prop {Number} [optionsPic.kpGrade.n] 輸入最末一個分級門檻之序號整數，須大於等於0，例如給3代表使用tv0至tv3共4級，未給或無效時沒有任何級，預設無
  * @vue-prop {Number} [optionsPic.kpGrade.tv0] 輸入第0個分級門檻值數字，其餘門檻值依序為tv1、tv2、tv3，預設無
  * @vue-prop {String} [optionsPic.kpGrade.c0] 輸入第0級顏色字串，其餘顏色依序為c1、c2、c3，預設無
  * @vue-prop {String} [optionsPic.kpGrade.l0] 輸入第0級標記文字字串，其餘標記文字依序為l1、l2、l3，預設無
@@ -117,7 +118,7 @@ export default {
         },
         optionsPic: {
             type: Object,
-            default: () => {},
+            default: () => ({}),
         },
     },
     data: function() {
@@ -220,17 +221,15 @@ export default {
             let keyPick = get(st, 'key', '')
             // console.log('keyPick', keyPick)
 
-            //key
-            let key = ''
-            each(vo.kpGrade, (v, k) => {
-                if (keyPick.indexOf(k) >= 0) {
-                    key = k
-                    return false //跳出
-                }
-            })
+            //key, 取最先匹配之關鍵字, 空字串不算
+            let key = find(Object.keys(vo.kpGrade), (k) => k !== '' && keyPick.indexOf(k) >= 0)
 
-            //check
-            if (key === '') {
+            //grade
+            let grade = getRowVal(vo.kpGrade, key)
+            // console.log('grade', grade)
+
+            //check, 無匹配或分級設定非有效物件者不顯示分級
+            if (!iseobj(grade)) {
                 return {}
             }
 
@@ -238,19 +237,21 @@ export default {
             let rows = get(st, 'item.data', [])
             // console.log('rows', rows)
 
-            //rowEnd, 只取深度有效之最後一列
-            let rowEnd = findLast(rows, (r) => {
-                return getENum(get(r, 0), null) !== null
+            //rowEnd, 取深度最大之有效列(不依列之先後), 同深度者取後者
+            let rowEnd = null
+            let dEnd = -Infinity
+            each(rows, (r) => {
+                let d = getENum(get(r, 0), null)
+                if (d !== null && d >= dEnd) {
+                    dEnd = d
+                    rowEnd = r
+                }
             })
             // console.log('rowEnd', rowEnd)
 
             //value, 非有效數字為null, 不落入任何級
             let value = getENum(get(rowEnd, 1), null)
             // console.log('value', value)
-
-            //grade
-            let grade = get(vo.kpGrade, key)
-            // console.log('grade', grade)
 
             //lv
             let lv = getLevelsAndValue(grade, value)
@@ -274,9 +275,9 @@ export default {
             let vo = this
             let r = vo.parseSt(st)
             let text = get(r, 'grade.title', '')
-            let valueDig = get(r, 'grade.valueDig', '')
+            let valueDig = getDigits(get(r, 'grade.valueDig'), undefined)
             let value = get(r, 'value', 0)
-            if (ispint(valueDig) && value !== null) {
+            if (valueDig !== undefined && value !== null) {
                 value = dig(value, valueDig)
             }
             let unit = get(r, 'grade.unit', '')

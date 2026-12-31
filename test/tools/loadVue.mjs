@@ -18,10 +18,13 @@ function genStub(name) {
 }
 
 
-//cvVue, 將單檔元件轉為 ESM 原始碼, 樣式不處理
+//cvVue, 將單檔元件轉為 ESM 原始碼, 樣式不處理; 無 template 者(註冊用之 WGeoVue)只取其程式
 function cvVue(fp) {
     let source = fs.readFileSync(fp, 'utf8')
     let d = parse({ source, filename: fp })
+    if (!d.template) {
+        return d.script.content
+    }
     let t = compileTemplate({ source: d.template.content, filename: fp })
     if (t.errors.length > 0) {
         throw new Error(`can not compile template of ${fp}: ${t.errors.join('; ')}`)
@@ -35,13 +38,28 @@ function cvVue(fp) {
 }
 
 
+//REG_PIC, 以替身取代之轉圖與下載函數
+let REG_PIC = /\/node_modules\/wsemi\/src\/(domConvertToPic|downloadFileFromB64)\.mjs$/
+
+
 module.registerHooks({
+    //.vue 所匯入之 .vue 沿用其 ?set=, 使同一組之元件皆為同一份
+    resolve(specifier, context, nextResolve) {
+        let r = nextResolve(specifier, context)
+        let m = /\.vue(\?set=\w+)$/.exec(context.parentURL || '')
+        return m && r.url.endsWith('.vue') ? { ...r, url: `${r.url}${m[1]}` } : r
+    },
     load(url, context, nextLoad) {
-        if (!url.startsWith('file:') || !url.endsWith('.vue')) {
+        let p = REG_PIC.exec(url)
+        if (p) {
+            return { format: 'module', source: `export { ${p[1]} as default } from ${JSON.stringify(new URL('./picStub.mjs', import.meta.url).href)}\n`, shortCircuit: true }
+        }
+        let u = url.split('?')[0]
+        if (!u.startsWith('file:') || !u.endsWith('.vue')) {
             return nextLoad(url, context)
         }
-        let m = REG_STUB.exec(url)
-        let source = m ? genStub(m[2]) : cvVue(fileURLToPath(url))
+        let m = REG_STUB.exec(u)
+        let source = m ? genStub(m[2]) : cvVue(fileURLToPath(u))
         return { format: 'module', source, shortCircuit: true }
     },
 })
@@ -50,11 +68,14 @@ module.registerHooks({
 /**
  * 載入本套件之元件
  *
+ * Vue.extend會將建構函數存於元件設定物件，且不分是哪一份Vue，故使用另一份Vue之測試檔須給set，取得與其他測試檔不共用之元件
+ *
  * @param {String} name 輸入元件檔名字串(不含副檔名)，例如'WPlot2d'
+ * @param {String} [set=''] 輸入元件組名字串，同組者共用，預設''
  * @returns {Promise} 回傳Promise，resolve回傳元件設定物件
  */
-async function loadVue(name) {
-    let r = await import(new URL(`../../src/components/${name}.vue`, import.meta.url).href)
+async function loadVue(name, set = '') {
+    let r = await import(new URL(`../../src/components/${name}.vue${set ? `?set=${set}` : ''}`, import.meta.url).href)
     return r.default
 }
 

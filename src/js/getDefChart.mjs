@@ -1,15 +1,20 @@
-import get from 'lodash-es/get.js'
+import getOptReader from 'wsemi/src/getOptReader.mjs'
+import isestr from 'wsemi/src/isestr.mjs'
 
 
 /**
  * 產生預設Highcharts圖物件
  *
- * @param {Object} [opt={}] 輸入設定物件，預設{}
+ * @param {Object} [opt={}] 輸入設定物件，須為一般物件，非一般物件者整個視同未給，各鍵給了而無效者取預設，預設{}
+ * @param {String} [opt.plotBorderColor='#666'] 輸入繪圖框線顏色字串，預設'#666'
  * @returns {Object} 回傳物件
  */
 function getDefChart(opt = {}) {
 
-    let plotBorderColor = get(opt, 'plotBorderColor', '#666')
+    //rd, 非一般物件之opt視同未給, 各鍵給了而無效者取預設
+    let rd = getOptReader('w-geo-vue getDefChart', opt)
+
+    let plotBorderColor = rd('plotBorderColor', '#666', isestr, 'a non-empty string')
 
     let sp = 5 //邊緣最少5px以上, 否則曲線圖標貼框時會被裁切
 

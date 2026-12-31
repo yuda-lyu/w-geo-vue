@@ -1,10 +1,12 @@
-//各繪圖元件之真瀏覽器渲染與數值判定: 對應 sgud/rule/rulebook.md R07(有效數字; 缺深度之列不畫點; 無效分級值不落級)
+//各繪圖元件之真瀏覽器渲染與數值判定: 對應 sgud/rule/rulebook.md R07(有效數字; 缺深度之列不畫點; 無效分級值不落級)、R12(資料值以文字顯示)、R17(下載圖片)
 //待測物為現況 src/ 建置之 UMD(before 建到 test/_tmp/components/, after 刪除), 以宿主頁 test/pages/components.html 掛載任一元件
+import fs from 'fs'
 import assert from 'assert'
+import { PNG } from 'pngjs'
 import getSts from '../src/js/getSts.mjs'
 import { getRowsLiq } from './fixtures/rowsLiq.mjs'
-import { buildUmd, useTmpDir, openCompPage, chartsData } from './tools/e2e-setup.mjs'
-import { waitUntilExist, pollUntil } from './tools/e2eLib.mjs'
+import { buildUmd, prepareBrowser, useTmpDir, openCompPage, chartsData } from './tools/e2e-setup.mjs'
+import { waitUntilExist, pollUntil, LAUNCH_HOOK_TIMEOUT_MS } from './tools/e2eLib.mjs'
 
 
 //rowsDepth, 中間列缺深度(depth為'-'), 三列層位與參數皆完整
@@ -55,6 +57,8 @@ describe('e2e-numeric', function() {
     let tmp = useTmpDir('components')
 
     before(async function() {
+        this.timeout(LAUNCH_HOOK_TIMEOUT_MS)
+        await prepareBrowser()
         await buildUmd(tmp.dir)
     })
 
@@ -124,12 +128,12 @@ describe('e2e-numeric', function() {
     ]
 
 
-    //E2E-101 R07: WPlot2d chart.width/height 非有效數字('0x10')時與未給同結果(外框取寬400、高取組件height), 有效字串照用
-    it('WPlot2d 寬高非有效數字沿用未給之結果', async function() {
+    //E2E-101 R07、R15: WPlot2d chart.width/height 未給、為0、負數或非有效數字('0x10')時同結果(寬400、高取組件height), 圖與外框同尺寸, 有效字串照用
+    it('WPlot2d 寬高非有效數字沿用未給之結果, 圖與外框同尺寸', async function() {
         //boxAndChart, 外框之樣式寬高與圖表實際寬高
         const boxAndChart = async (chart, props = {}) => {
             let r = null
-            await mount('w-plot-2-d', { options: { chart: { type: 'column', ...chart }, series: [{ data: [1, 3, 2] }] }, height: 320, ...props }, hasChart, async ({ page }) => {
+            await mount('w-plot-2d', { options: { chart: { type: 'column', ...chart }, series: [{ data: [1, 3, 2] }] }, height: 320, ...props }, hasChart, async ({ page }) => {
                 let box = await page.evaluate(() => [window.__vm.$children[0].$el.style.width, window.__vm.$children[0].$el.style.height])
                 let type = await page.evaluate(() => {
                     let find = (vm) => (vm.chart && vm.chart.series ? vm.chart : vm.$children.map(find).find(Boolean))
@@ -142,11 +146,13 @@ describe('e2e-numeric', function() {
         }
         let notGiven = await boxAndChart({})
         assert.deepStrictEqual(notGiven.box, ['400px', '320px'])
+        assert.deepStrictEqual(notGiven.chart, [400, 320], '圖與外框同尺寸')
         assert.strictEqual(notGiven.type, 'column')
         assert.deepStrictEqual(await boxAndChart({ width: '0x10', height: 'Infinity' }), notGiven, '無效者與未給同結果')
+        assert.deepStrictEqual(await boxAndChart({ width: 0, height: -5 }), notGiven, '0與負數視同未給')
         assert.deepStrictEqual(await boxAndChart({ width: '0x10' }), notGiven, '只有寬無效亦同未給')
         assert.deepStrictEqual(await boxAndChart({ width: '320', height: ' 260 ' }), { ...notGiven, box: ['320px', '260px'], chart: [320, 260] }, '有效字串照用')
-        assert.deepStrictEqual((await boxAndChart({}, { height: null })).box, ['400px', '400px'], 'height屬性非有效數字時取400')
+        assert.deepStrictEqual(await boxAndChart({}, { height: null }), { ...notGiven, box: ['400px', '400px'], chart: [400, 400] }, 'height屬性非有效數字時取400')
     })
 
 
@@ -552,6 +558,93 @@ describe('e2e-numeric', function() {
                 }, { timeout: 20000, interval: 200 })
             })
         }
+    })
+
+
+    //E2E-119 R12: 資料值與標題於圖例、軸標題、提示框、勾選項、分級表與土柱說明一律照原字元顯示, 只有標題內之上下標標籤生效
+    it('圖例、軸標題、提示框、勾選項、分級表與土柱說明照原字元顯示', async function() {
+        let raw = '<b>a</b> &amp; b'
+        let st = (key) => ({ key, valueTitle: `${raw} m<sup>2</sup>`, depthTitle: `D ${raw}`, depthMin: 0, depthMax: 6, width: 400, height: 400, plotType: 'line+marker', item: { name: `${raw} C<sub>1</sub>`, data: [[1, 10], [3, 20], [5, 30]] } })
+        const noBold = (page) => page.evaluate(() => document.querySelectorAll('#app b').length)
+        await mount('w-spt-liq-plot-depth', { st: st('x') }, hasChart, async ({ page }) => {
+            let r = await page.evaluate(() => {
+                let of = (sel) => Array.from(document.querySelectorAll(sel)).map((e) => [e.textContent.trim(), e.querySelectorAll('sub,sup').length])
+                return { legend: of('.highcharts-legend-item > span'), axis: of('span.highcharts-axis-title') }
+            })
+            assert.deepStrictEqual(r.legend, [[`${raw} C1`, 1]], '圖例')
+            assert.deepStrictEqual(r.axis.sort(), [[`${raw} m2`, 1], [`D ${raw}`, 0]].sort(), '軸標題')
+            assert.strictEqual(await noBold(page), 0)
+
+            //act: 以真滑鼠移到中間之資料點
+            let pt = await page.evaluate(() => {
+                let find = (vm) => (vm.chart && vm.chart.series ? vm.chart : vm.$children.map(find).find(Boolean))
+                let c = find(window.__vm)
+                let b = c.series[0].points[1].graphic.element.getBoundingClientRect()
+                return [b.left + b.width / 2, b.top + b.height / 2]
+            })
+            await page.mouse.move(pt[0] + 3, pt[1] + 3)
+            await page.mouse.move(pt[0], pt[1], { steps: 3 })
+            await waitUntilExist(page, '提示框', () => Array.from(document.querySelectorAll('.highcharts-tooltip')).some((e) => e.textContent.includes('20')), { timeout: 15000 })
+            let tip = await page.evaluate(() => Array.from(document.querySelectorAll('div.highcharts-tooltip, .highcharts-tooltip')).map((e) => e.textContent).find((t) => t.includes('20')))
+            assert.ok(tip.includes(`${raw} C1`), `提示框之線名照原字元: ${tip}`)
+        })
+
+        //勾選項, 其文字取自參數之對照文字
+        let groupParams = [{ title: raw, flts: [{ keyFull: 'x', text: `${raw} C<sub>1</sub>` }] }]
+        let kpGrade = { x: { title: raw, valueDig: 1, n: 1, tv0: 0, tv1: 15, c0: 'green', c1: 'red', l0: raw, l1: `${raw}2` } }
+        let geo = { key: 'Geolayer', width: 240, item: { data: [{ depthStart: 0, depthEnd: 6, description: raw, legendCode: '106' }] } }
+        await mount('w-spt-liq-plot-depths-with-grades-and-tools', { sts: [geo, st('x')], keyStsSelects: ['Geolayer', 'x'], groupParams, optionsPic: { kpGrade } }, () => !!document.querySelector('table tbody tr') && !!document.querySelector('.highcharts-container'), async ({ page }) => {
+            let text = await page.evaluate(() => document.querySelector('#app').innerText)
+            let n = text.split(raw).length - 1
+            assert.strictEqual(n, 9, `群組名、勾選項、分級標題、兩級說明、圖例、兩軸標題與土柱說明各一次照原字元: ${text}`)
+            assert.match(await arrowText(page), /^<b>a<\/b> &amp; b2$/, '分級說明')
+            assert.strictEqual(await noBold(page), 0)
+        })
+    })
+
+
+    //E2E-120 R17: 點下載鈕得到一個PNG檔: 寬高為繪圖區之3倍, 內容非空白; 完成後按鈕文字恢復
+    it('下載圖片為繪圖區3倍寬高之PNG且非空白', async function() {
+        let sts = getSts(rowsValid(), {}, 'Depth(m)', 240, 1)
+        await mount('w-spt-liq-plot-depths-with-grades-and-tools', { sts, keyStsSelects: ['Geolayer', 'N60'] }, hasChart, async ({ page }) => {
+            let size = await page.evaluate(() => {
+                //圖檔之寬為內容之寬(外框寬隨頁面), 即各元素之右緣最大者
+                let find = (vm) => (vm.$refs && vm.$refs.rpl ? vm.$refs.rpl : vm.$children.map(find).find(Boolean))
+                let ele = find(window.__vm)
+                let b = ele.getBoundingClientRect()
+                let rights = Array.from(ele.querySelectorAll('.highcharts-container')).map((e) => e.getBoundingClientRect().right)
+                return [Math.max(...rights) - b.left, b.height]
+            })
+            assert.ok(size[0] > 300 && size[1] > 300, `繪圖區尺寸: ${size}`)
+
+            //act: 真滑鼠點下載鈕
+            let btn = page.getByText('Download image', { exact: true })
+            let dlP = page.waitForEvent('download', { timeout: 60000 })
+            await btn.click()
+            let dl = await dlP
+            assert.strictEqual(dl.suggestedFilename(), 'plot.png')
+            let fp = tmp.file('plot.png')
+            await dl.saveAs(fp)
+            let buf = fs.readFileSync(fp)
+            fs.rmSync(fp, { force: true })
+
+            //PNG檔頭: 簽章8位元組後為IHDR, 寬高各為4位元組大端序整數
+            assert.strictEqual(buf.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', 'PNG簽章')
+            assert.strictEqual(buf.subarray(12, 16).toString('latin1'), 'IHDR')
+            let wh = [buf.readUInt32BE(16), buf.readUInt32BE(20)]
+            assert.ok(Math.abs(wh[0] - size[0] * 3) <= 3 && Math.abs(wh[1] - size[1] * 3) <= 3, `寬高${wh}須為繪圖區${size}之3倍`)
+
+            //非空白: 不透明且非白之像素須分布於左右兩側(土柱與圖)
+            let png = PNG.sync.read(buf)
+            let ink = [0, 0]
+            for (let i = 0; i < png.data.length; i += 4) {
+                if (png.data[i + 3] > 0 && png.data[i] + png.data[i + 1] + png.data[i + 2] < 600) {
+                    ink[(i / 4) % png.width < 250 * 3 ? 0 : 1]++
+                }
+            }
+            assert.ok(ink[0] > 1000 && ink[1] > 1000, `左(土柱)右(圖)兩側之非白像素數: ${ink}`)
+            await pollUntil('按鈕文字恢復', async () => (await btn.count()) === 1, { timeout: 15000, interval: 100 })
+        })
     })
 
 

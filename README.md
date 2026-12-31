@@ -26,13 +26,13 @@ A geo component for vue(vue2).
 
 | 名稱 | 參數 | 說明 |
 | --- | --- | --- |
-| WPlot2d | [options], [options.chart.width], [options.chart.height], [height] | 由Highcharts設定物件繪製2D圖，繪圖寬度取用設定物件內之chart.width，若非有效數字則使用400；繪圖高度優先取用設定物件內之chart.height，若非有效數字則取用組件height |
+| WPlot2d | [options], [options.chart.width], [options.chart.height], [height] | 由Highcharts設定物件繪製2D圖，繪圖寬度取用設定物件內之chart.width，未給或無效時使用400；繪圖高度優先取用設定物件內之chart.height，未給或無效時取用組件height；寬高皆須大於0，圖與外框使用同一尺寸 |
 | WSoilColumn | [items], [keyDepthStart], [keyDepthEnd], [keyText], [keyLegendCode], [mergeSameLayers], [kpIcon], [width], [height], [paddingStyle], [depthMin], [depthMax], [title], [tickSize], [segmentSize], [tickDownPositive], [tickDigits], [funFormatTickValue], [layerWithPopup], [layerCanClick], [optionsSegments] | 以WSegmentsVertical繪製隨深度之土柱圖，各土層依土壤圖例代碼(legendCode)顯示對應土壤圖示，為WSoilColumnWithAnchors與WSptLiqPlotDepths共用之土柱圖核心 事件:click-layer |
 | WSoilColumnWithAnchors | [items], [keyDepthStart], [keyDepthEnd], [width], [height], [groundY], [paddingBottom], [paddingLeft], [tickSize], [segmentSize], [depthMin], [depthMax], [tickDownPositive], [tickDigits], [funFormatTickValue], [groundColor], [groundWidth], [layerWithPopup], [layerCanClick], [optionsColumn], [optionsSegments], [markers], [markers.key], [markers.depth], [markers.text], [markers.subText], [markers.state], [markers.title], [markers.style], [markerStyle], [markerRight], [markerGap], [markerMinSpacing], [surfaceClearance] | 以WSoilColumn繪製隨深度之土柱圖，並於地表上方與土柱右側依深度錨定指標區塊(marker)，地表指標區塊(depth&lt;=0)靠右水平排列，地下指標區塊(depth>0)依深度定位於土柱右側並自動防重疊 事件:click-marker、click-layer |
 | WSptLiqAnalysis | [sptMethods], [sptMethodsSelects], [unitSvSvp], [rows], [kpTransRowKey], [kpHead], [kpDig], [keyParamSelects], [keysOrder], [depthTitle], [optionsPic], [optionsTable], [optionsToolPlot], [optionsMethodData], [optionsMethodData.textMethods], [optionsMethodData.textTable] | 提供SPT液化分析之整合組件，含分析方法勾選區、分析結果數據表格(WTableEdit)，以及分析結果之深度剖線繪圖區(WSptLiqPlotDepthsWithGradesAndTools) 事件:update:sptMethodsSelects、error |
-| WSptLiqPlotDepth | [st], [st.key], [st.valueTitle], [st.depthTitle], [st.depthMin], [st.depthMax], [st.width], [st.height], [st.plotType], [st.item], [st.item.name], [st.item.data], [optionsPic], [optionsPic.useTooltip], [optionsPic.plotBorderColor], [optionsPic.softMax], [optionsPic.vDig], [optionsPic.titleFontFamily], [optionsPic.titleFontSize], [optionsPic.titleColor], [optionsPic.labelFontFamily], [optionsPic.labelFontSize], [optionsPic.labelColor], [optionsPic.legnedFontFamily], [optionsPic.legnedFontSize], [optionsPic.legnedColor], [optionsPic.legendBackgroundColor], [optionsPic.legnedBorderColor], [optionsPic.legendPosition] | 繪製單一參數之深度剖線圖，深度為縱軸(由上而下)、參數值為橫軸，當參數名稱含有'-FS'或'-cmpFS'時，會自動添加FS=1之基準線並將值軸範圍鎖定為0至3 |
+| WSptLiqPlotDepth | [st], [st.key], [st.valueTitle], [st.depthTitle], [st.depthMin], [st.depthMax], [st.width], [st.height], [st.plotType], [st.item], [st.item.name], [st.item.data], [optionsPic], [optionsPic.useTooltip], [optionsPic.plotBorderColor], [optionsPic.softMax], [optionsPic.vDig], [optionsPic.titleFontFamily], [optionsPic.titleFontSize], [optionsPic.titleColor], [optionsPic.labelFontFamily], [optionsPic.labelFontSize], [optionsPic.labelColor], [optionsPic.legendFontFamily], [optionsPic.legendFontSize], [optionsPic.legendColor], [optionsPic.legendBackgroundColor], [optionsPic.legendBorderColor], [optionsPic.legendPosition] | 繪製單一參數之深度剖線圖，深度為縱軸(由上而下)、參數值為橫軸，當參數名稱含有'-FS'或'-cmpFS'時，會自動添加FS=1之基準線並將值軸範圍鎖定為0至3，基準線由深度軸最小值畫至最大值，未給者以數據之深度極值代之，沒有任何有效深度時不添加 |
 | WSptLiqPlotDepths | [sts], [optionsPic], [optionsPic.zoneTopHeight], [optionsPic.zoneBottomHeight], [optionsPic.spaceGeolayer], [optionsPic.spacePlot], [optionsPic.geocolKeyValueStart], [optionsPic.geocolKeyValueEnd], [optionsPic.geocolKeyText], [optionsPic.geocolKeyLegendCode], [optionsPic.geocolMergeSameLayers] | 並排繪製多個參數之深度剖線圖，當sts第1筆之key為'Geolayer'時，會於最左側改以土柱圖繪製地層並標註地下水位，其餘參數則各自呼叫WSptLiqPlotDepth繪圖，且僅最左側參數圖保留深度軸標題與刻度文字 |
-| WSptLiqPlotDepthsWithGrades | [sts], [withGrade], [optionsPic], [optionsPic.kpGrade], [optionsPic.kpGrade.title], [optionsPic.kpGrade.valueDig], [optionsPic.kpGrade.unit], [optionsPic.kpGrade.n], [optionsPic.kpGrade.tv0], [optionsPic.kpGrade.c0], [optionsPic.kpGrade.l0] | 於WSptLiqPlotDepths各參數圖上方添加分級評估結果，取用各參數圖數據最深處之值，並依kpGrade之分級門檻繪製等級條與顯示數值 |
+| WSptLiqPlotDepthsWithGrades | [sts], [withGrade], [optionsPic], [optionsPic.kpGrade], [optionsPic.kpGrade.title], [optionsPic.kpGrade.valueDig], [optionsPic.kpGrade.unit], [optionsPic.kpGrade.n], [optionsPic.kpGrade.tv0], [optionsPic.kpGrade.c0], [optionsPic.kpGrade.l0] | 於WSptLiqPlotDepths各參數圖上方添加分級評估結果，取用各參數圖數據最深處之值(深度最大之列，不依列之先後，同深度者取後者)，並依kpGrade之分級門檻繪製等級條與顯示數值 |
 | WSptLiqPlotDepthsWithGradesAndTools | [sts], [keyStsSelects], [optionsPic], [textParams], [textTools], [textPlots], [textGeocolMergeSameLayers], [textPlotWithInfor], [textPlotWithLine], [textGeocolPlotWidth], [textPlotWidth], [textPlotHeight], [textDownloadPic], [textDownloadPicProcessing], [groupParams], [groupParams.title], [groupParams.flts], [groupParams.flts.keyFull], [groupParams.flts.keyPart], [groupParams.flts.text] | 於WSptLiqPlotDepthsWithGrades外，另提供參數勾選區與工具區之繪圖組件，可由使用者自行勾選欲繪製參數、切換土柱合併重複與鑽孔潛勢資訊、切換是否繪製折線、調整土柱圖寬與數據圖寬高，並可將繪圖區下載成為圖片 事件:update:keyStsSelects |
 
 <!-- wpt:api:end -->
@@ -114,7 +114,7 @@ new Vue({
 
 ## 用法
 
-`Vue.use` 註冊全部元件後畫土柱圖(取自 `src/AppZoneWSoilColumn.vue`,只留前四層)。注意:`Vue.use` 註冊之 2D 圖標籤為 `w-plot-2-d`,不是 `w-plot-2d`。
+`Vue.use` 註冊全部元件後畫土柱圖(取自 `src/AppZoneWSoilColumn.vue`,只留前四層)。`Vue.use` 註冊之標籤為各元件名稱之連字號寫法,`WPlot2d` 為 `w-plot-2d`(1.1.107 以前為 `w-plot-2-d`)。
 
 ```vue
 <template>
@@ -184,7 +184,7 @@ console.log(sts.map((st) => st.key))
 | --- | --- |
 | `key`、`valueTitle`、`depthTitle`、`plotType` | 圖之識別鍵、值軸標題、深度軸標題、圖種類 |
 | `depthMin`、`depthMax` | 全部列有效層界之範圍;沒有任何有效層界時皆為 `null`,繪圖時等同未給(深度軸由資料自動決定).`'All-cmpFS'` 亦有此二欄,只有土柱(`'Geolayer'`)沒有 |
-| `item` | 參數圖為 `{ name, data: [[深度, 值], …] }`,缺值或非有效數字者之值為 `null`,深度非有效數字之列不列入;`'All-cmpFS'` 之 `data` 為各方法之 `{ name, data }` 陣列,沒有 `-FS` 欄位時為空陣列;`'Geolayer'` 為 `{ type, name, data }`,`data` 為各土層 |
+| `item` | 參數圖為 `{ name, data: [[深度, 值], …] }`,缺值或非有效數字者之值為 `null`,深度非有效數字之列不列入;`'All-cmpFS'` 之 `data` 為各方法之 `{ name, data }` 陣列,沒有任何一點可畫之方法不列入,沒有可畫之 `-FS` 欄位時為空陣列;`'Geolayer'` 為 `{ type, name, data }`,`data` 為各土層 |
 | `width`、`waterLevel` | 只有 `'Geolayer'` 有 |
 
 出圖之欄位:於深度有效之列內至少有一個有效數字者.深度欄、`waterLevelUsual`、`waterLevelDesign`、`PGA`、`Ml`、`Mw`、`vibrationType` 與各方法之計算過程值(例如 `-CN`、`-CRR75`)不出圖.
@@ -206,13 +206,36 @@ console.log(sts.map((st) => st.key))
 | --- | --- | --- |
 | `unitSvSvp`、`kpHead`、`kpDig`、`kpTransRowKey`、`depthTitle`、`keysOrder` | 比較內容:內容不變者不重新分析,就地改內容者會重新分析 | 可 |
 | `sptMethodsSelects` | 與上次所給之內容比較:相同者維持使用者於畫面之勾選,不同者(含就地改)才以所給內容取代 | 可 |
-| `rows` | 不比較內容(數據量可能很大):給予新陣列或就地改內容皆重新分析 | 不可 |
+| `rows` | 不比較內容(數據量可能很大):給予新陣列、以 `push` 或 `splice` 等方法增減列、改既有列之既有欄位值皆重新分析 | 不可 |
 
 - `rows` 須放在 `data` 或 `computed`,不可寫成 `:rows="[{ … }]"`、`:rows="list.filter(…)"` 等每次重繪皆產生新陣列之運算式:父層每次重繪都會重新分析;分析失敗而父層又於 `error` 事件更新自己之畫面時,會反覆分析而不停止.
+- `rows` 以索引換列(`rows[1] = 新列`)、於既有列新增原無之欄位,或資料為 `Object.freeze` 凍結者,Vue 2 偵測不到,不會重新分析;請改用 `splice`、`this.$set`,或給予新陣列.
 - `sptMethodsSelects` 未用 `.sync` 時,使用者改過勾選後再給予與上次相同之內容不會恢復勾選;要由程式控制勾選者請用 `.sync`,使所給內容與畫面一致.
 - `kpHead` 之標題(無對應者為欄位名稱)須彼此相異,且不得為 `Geolayer` 或 `All-cmpFS`,理由同上節之 `kpCvKey`.
 
+### 圖之寬高、小數位數與標題
+
+- 寬高(`WPlot2d` 之 `options.chart.width`、`options.chart.height` 與 `height`,深度剖線圖之 `st.width`、`st.height`)須為大於 0 之有效數字;未給、0、負數或非有效數字者取預設.`WPlot2d` 只給 `height` 屬性時,圖高與外框皆為該值.
+- 小數位數(`optionsPic.vDig`、`optionsPic.kpGrade.….valueDig`、`kpDig`、`tickDigits`)須為 0 至 100 之整數,0 為取整數;無效者視同未給.
+- 標題類文字(軸標題、圖例名稱、表格欄名、參數勾選項)只有 `<sub>`、`<sup>` 標籤與作為單位之 `m2`、`m3`、`cm2`、`cm3`、`mm2`、`mm3`、`km2`、`km3` 顯示為上下標,其餘標籤與字元以文字顯示;資料值一律以文字顯示.
+
 ## Breaking changes
+
+版本晚於 1.1.107:
+
+- **`Vue.use` 註冊之 2D 圖標籤改為 `w-plot-2d`**(原為 `w-plot-2-d`,不並存舊名).自行以 `Vue.component` 或 `components` 註冊者不受影響.
+- **圖例設定鍵更正拼字**:`optionsPic` 之 `legnedFontFamily`、`legnedFontSize`、`legnedColor`、`legnedBorderColor` 改為 `legendFontFamily`、`legendFontSize`、`legendColor`、`legendBorderColor`,舊鍵不再讀取.
+- **資料值一律以文字顯示**:表格儲存格之值照原字元顯示.軸標題、圖例名稱、表格欄名與參數勾選項只有 `<sub>`、`<sup>` 標籤與單位之上標生效,其餘照原字元顯示;原以 `<br>`、`<b>` 或 `&gamma;` 等寫法設定標題者,請改為直接寫該字元(例如 `γ`).
+- **`m2`、`m3` 只於作為單位時轉為上標**:其前為英文字母(例如 `param2`)或其後為英文字母、數字(例如 `m20`)者不再轉換.
+- **小數位數 0 為取整數**:`vDig` 給 0 時刻度文字取整數(原顯示原值).`vDig`、`valueDig`、`kpDig`、`tickDigits` 給了負數、非整數等無效者視同未給.
+- **寬高為 0 或負數者取預設**(原照用).`WPlot2d` 之 `options.chart` 沒有可用之寬高時,傳給 Highcharts 者為補上寬高之複本:只給 `height` 屬性時圖高與外框相同(原圖高恆為 Highcharts 預設之 400),傳入之設定物件不變;`options.chart.height` 為 `'300px'` 等無效寫法者用 `height` 屬性,大於 0 之百分比仍由 Highcharts 依圖寬換算.
+- **`optionsPic` 各鍵給了而無效者取預設**:字型、字體大小、顏色須為非空字串,`useTooltip`、`geocolMergeSameLayers` 須為布林值(`'false'` 不再視為 `true`),`softMax` 須為有效數字,`legendPosition` 須為四個可選值之一,土柱之 `geocolKey…` 各鍵須為非空字串.
+- **各方法安全係數比較(`'All-cmpFS'`)不列沒有任何一點可畫之方法**,圖例不再出現空線.
+- **各參數只歸於最先匹配之群組**:參數勾選區內,同一參數符合數個群組或數個過濾項時只出現一次(原會重複出現).
+- **分級取用之值改取深度最大之有效列**(原取排列在最後之有效列):同深度者取排列在後者.各列依深度由淺至深排列者不變.
+- **`WSptLiqPlotDepthsWithGradesAndTools` 之 `keyStsSelects` 以內容比較**:內容與上次所給相同者不覆寫使用者之勾選(原只要父層重繪而為新陣列即覆寫).要由程式控制勾選者請用 `.sync`.
+- **以代碼或名稱查對照表者只認自有鍵**(土壤圖示 `kpIcon`、分級 `kpGrade`、方法與參數之勾選):代碼為 `constructor` 等而表內沒有者視為沒有對應.欄名設定(`keyDepthStart` 等)先認項目之自有欄名,沒有才視為路徑.
+- **FS=1 線之起訖**:缺深度範圍之一端或兩端者以該圖資料之深度極值補上(原起訖深度為空),沒有任何有效深度者不加此線.
 
 版本晚於 1.1.104:
 

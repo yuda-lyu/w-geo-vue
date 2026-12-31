@@ -41,9 +41,7 @@
 </template>
 
 <script>
-import get from 'lodash-es/get.js'
 import each from 'lodash-es/each.js'
-import map from 'lodash-es/map.js'
 import trim from 'lodash-es/trim.js'
 import filter from 'lodash-es/filter.js'
 import cloneDeep from 'lodash-es/cloneDeep.js'
@@ -51,10 +49,15 @@ import iseobj from 'wsemi/src/iseobj.mjs'
 import isfun from 'wsemi/src/isfun.mjs'
 import cdbl from 'wsemi/src/cdbl.mjs'
 import dig from 'wsemi/src/dig.mjs'
-import arrFilterByENum from 'wsemi/src/arrFilterByENum.mjs'
+import arrMin from 'wsemi/src/arrMin.mjs'
+import arrMax from 'wsemi/src/arrMax.mjs'
 import WSegmentsVertical from 'w-component-vue/src/components/WSegmentsVertical.vue'
 import getSoilCodeIcon from '../js/getSoilCodeIcon.mjs'
 import getENum from '../js/getENum.mjs'
+import getDigits from '../js/getDigits.mjs'
+import getRowVal from '../js/getRowVal.mjs'
+import getItemVal from '../js/getItemVal.mjs'
+import getItemsExt from '../js/getItemsExt.mjs'
 
 
 /**
@@ -63,6 +66,8 @@ import getENum from '../js/getENum.mjs'
  * 深度方向約定：組件內部一律往下為正(地表為0、地下大於0)，傳入之土層深度(keyDepthStart/keyDepthEnd)須依此預先處理好正負號，刻度顯示符號另由tickDownPositive控制，僅影響刻度顯示文字不影響任何計算
  *
  * 起始或結束深度非有效數字之土層不畫，亦不影響其他土層
+ *
+ * 各欄位字串先視為土層項目之欄名(可含句點、方括號)，項目無此欄者才視為路徑(例如'info.start')
  *
  * 土壤圖示內建於套件(src/js/getSoilCodeIcon.mjs，取自w-demores)，不依賴網路載入，可支援無連外網路之環境；若需自訂圖示可由kpIcon給予
  *
@@ -84,7 +89,7 @@ import getENum from '../js/getENum.mjs'
  * @vue-prop {Number} [tickSize=25] 輸入深度刻度尺寸(為單側寬度)數字，刻度文字位於刻度左側，故須大於等於segmentSize文字才不會與土柱重疊，單位px，預設25
  * @vue-prop {Number} [segmentSize=20] 輸入土柱區塊尺寸(為單側寬度)數字，單位px，預設20
  * @vue-prop {Boolean} [tickDownPositive=true] 輸入深度刻度顯示符號布林值，true代表往下顯示為正(原值)，false代表往下顯示為負(深度0不加負號)，僅影響顯示不影響計算，預設true
- * @vue-prop {Number} [tickDigits=1] 輸入深度刻度文字取用小數點位數數字，預設1
+ * @vue-prop {Number} [tickDigits=1] 輸入深度刻度文字取用小數點位數整數，須為0至100，為0時取整數，無效時使用1，預設1
  * @vue-prop {Function} [funFormatTickValue=null] 輸入處理深度刻度值用以顯示函數，給予時取代內建格式化(tickDownPositive與tickDigits失效)，預設null
  * @vue-prop {Boolean} [layerWithPopup=false] 輸入土層是否可點擊顯示popup彈窗布林值，彈窗內容由slot之popup提供，預設false
  * @vue-prop {Boolean} [layerCanClick=false] 輸入土層是否可點擊布林值，可點擊時發出click-layer事件，預設false
@@ -215,11 +220,7 @@ export default {
             if (dm !== null) {
                 return dm
             }
-            let ds = arrFilterByENum(map(vo.items, vo.keyDepthStart))
-            if (ds.length > 0) {
-                return Math.min(...ds)
-            }
-            return 0
+            return getItemsExt(vo.items, vo.keyDepthStart, arrMin, 0)
         },
 
         depthMaxEff: function() {
@@ -228,11 +229,7 @@ export default {
             if (dm !== null) {
                 return dm
             }
-            let ds = arrFilterByENum(map(vo.items, vo.keyDepthEnd))
-            if (ds.length > 0) {
-                return Math.max(...ds)
-            }
-            return 12
+            return getItemsExt(vo.items, vo.keyDepthEnd, arrMax, 12)
         },
 
         //alignEnd預設'left': WSegmentsVertical預設'right'會使結束深度刻度文字落於軸右側而被土柱遮蔽
@@ -253,9 +250,9 @@ export default {
 
         getSegmentBackgroundIcon: function(item) {
             let vo = this
-            let legendCode = get(item, vo.keyLegendCode, '')
-            let bgicon = get(vo.kpIconEff, legendCode, '')
-            return bgicon
+            let legendCode = getItemVal(item, vo.keyLegendCode, '')
+            let bgicon = getRowVal(vo.kpIconEff, legendCode)
+            return bgicon === undefined ? '' : bgicon
         },
 
         //深度刻度顯示: tickDownPositive=false時轉為朝下為負(深度0不加負號); 僅為顯示格式, 深度軸計算仍用原始正值
@@ -268,13 +265,13 @@ export default {
             if (!vo.tickDownPositive && n !== 0) {
                 n = -n
             }
-            return dig(n, vo.tickDigits)
+            return dig(n, getDigits(vo.tickDigits, 1))
         },
 
         //isLayerValid, 土層之起始與結束深度是否皆為有效數字
         isLayerValid: function(item) {
             let vo = this
-            return getENum(item[vo.keyDepthStart], null) !== null && getENum(item[vo.keyDepthEnd], null) !== null
+            return getENum(getItemVal(item, vo.keyDepthStart), null) !== null && getENum(getItemVal(item, vo.keyDepthEnd), null) !== null
         },
 
         mergeSameLegendCodeAndText: function(items) {
@@ -286,14 +283,14 @@ export default {
                 }
                 let k0 = k - 1
                 let k1 = k
-                let v0 = get(itemsTemp, k0, {})
-                let v1 = get(itemsTemp, k1, {})
-                let b1 = v0[vo.keyLegendCode] === v1[vo.keyLegendCode]
-                let b2 = trim(v0[vo.keyText]) === trim(v1[vo.keyText]) //土壤描述也要相同才合併
-                let b3 = vo.isLayerValid(v0) && vo.isLayerValid(v1) //層界無效者不畫, 併入會使有效之土層延伸到其範圍或一起消失
+                let v0 = itemsTemp[k0]
+                let v1 = itemsTemp[k1]
+                let b1 = getItemVal(v0, vo.keyLegendCode) === getItemVal(v1, vo.keyLegendCode)
+                let b2 = trim(getItemVal(v0, vo.keyText)) === trim(getItemVal(v1, vo.keyText)) //土壤描述也要相同才合併
+                let b3 = vo.isLayerValid(v0) && vo.isLayerValid(v1) //層界無效者(含null)不畫, 併入會使有效之土層延伸到其範圍或一起消失
                 let b = b1 && b2 && b3
                 if (b) {
-                    itemsTemp[k1][vo.keyDepthStart] = v0[vo.keyDepthStart] //使用前一層depthStart
+                    itemsTemp[k1][vo.keyDepthStart] = getItemVal(v0, vo.keyDepthStart) //使用前一層depthStart
                     itemsTemp[k0] = null
                 }
             })

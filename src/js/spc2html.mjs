@@ -1,24 +1,16 @@
 import isestr from 'wsemi/src/isestr.mjs'
-import replace from 'wsemi/src/replace.mjs'
 
 
+//REG_UNIT, 長度單位之平方與立方: m2、m3與含字首者(cm2、km2、mm2等), 其前不得為英文字母(例如param2), 其後不得為英文字母或數字(例如m20)
+const REG_UNIT = /(^|[^A-Za-z])([ckm]?m)([23])(?![A-Za-z0-9])/g
+
+
+//spc2html, 單位之平方立方轉為上標標籤, 其餘照原字元; 非有效字串為空字串
 function spc2html(c) {
     if (!isestr(c)) {
         return ''
     }
-    if (c.indexOf('m2') >= 0) {
-        c = replace(c, 'm2', 'm<sup>2</sup>')
-    }
-    if (c.indexOf('m3') >= 0) {
-        c = replace(c, 'm3', 'm<sup>3</sup>')
-    }
-    if (c.indexOf('cm2') >= 0) {
-        c = replace(c, 'cm2', 'cm<sup>2</sup>')
-    }
-    if (c.indexOf('cm3') >= 0) {
-        c = replace(c, 'cm3', 'cm<sup>3</sup>')
-    }
-    return c
+    return c.replace(REG_UNIT, '$1$2<sup>$3</sup>')
 }
 
 

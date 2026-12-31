@@ -17,7 +17,7 @@ function isSame(a, b) {
 
 function isMatch(k, keyParamSelects) {
     for (let i = 0; i < keyParamSelects.length; i++) {
-        let flt = keyParamSelects[i]
+        let flt = keyParamSelects[i] || {} //null等非物件之過濾項視為不符合任何鍵
         if (isestr(flt.keyPart) && k.indexOf(flt.keyPart) >= 0) {
             return true
         }

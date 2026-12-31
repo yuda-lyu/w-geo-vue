@@ -1,7 +1,7 @@
 <template>
     <div
         :style="`display:inline-block; width:${widthInp}px; min-width:${widthInp}px; height:${heightInp}px; overflow-y:hidden;`"
-        v-if="options"
+        v-if="hasOptions"
     >
 
         <WHighchartsVue
@@ -13,23 +13,32 @@
 
 <script>
 import get from 'lodash-es/get.js'
-import omit from 'lodash-es/omit.js'
-import isnum from 'wsemi/src/isnum.mjs'
+import cloneDeep from 'lodash-es/cloneDeep.js'
+import isestr from 'wsemi/src/isestr.mjs'
 import isenum from 'wsemi/src/isenum.mjs'
 import WHighchartsVue from 'w-highcharts-vue/src/components/WHighchartsVue.vue'
-import getENum from '../js/getENum.mjs'
+import getSize from '../js/getSize.mjs'
+
+
+//OPTIONS_ABSENT, options未給時之預設空物件, 供與使用端給予之空物件區分: 未給者不渲染, 給空物件者渲染
+let OPTIONS_ABSENT = Object.freeze({})
+
+
+//isPercent, 是否為大於0之百分比字串(如'50%'), 只適用於圖高
+let isPercent = (v) => isestr(v) && v.endsWith('%') && isenum(v.slice(0, -1), { gt: 0 })
 
 
 /**
- * 由Highcharts設定物件繪製2D圖，繪圖寬度取用設定物件內之chart.width，若非有效數字則使用400；繪圖高度優先取用設定物件內之chart.height，若非有效數字則取用組件height
+ * 由Highcharts設定物件繪製2D圖，繪圖寬度取用設定物件內之chart.width，未給或無效時使用400；繪圖高度優先取用設定物件內之chart.height，未給或無效時取用組件height；寬高皆須大於0，圖與外框使用同一尺寸
  *
- * @vue-prop {Object} [options={}] 輸入Highcharts繪圖設定物件，需有內容才會渲染繪圖，預設{}
- * @vue-prop {Number} [options.chart.width] 輸入繪圖寬度數字，單位px，亦可給數字字串，非有效數字(如'0x10'、'50%'、'500px'、NaN、Infinity)時圖與外框皆使用400，不收百分比，預設無
- * @vue-prop {Number} [options.chart.height] 輸入繪圖高度數字，單位px，優先於組件height，亦可給數字字串，非有效數字時外框使用組件height，其中'50%'等百分比(只適用於height)仍傳給Highcharts由其依圖寬換算圖高，預設無
- * @vue-prop {Number} [height=400] 輸入繪圖高度數字，單位px，當options.chart.height為有效數字時則不使用，預設400
+ * @vue-prop {Object} [options={}] 輸入Highcharts繪圖設定物件，需有給予才會渲染繪圖，未給或null者不渲染，預設{}
+ * @vue-prop {Number} [options.chart.width] 輸入繪圖寬度數字，單位px，須大於0，亦可給數字字串，未給或無效(如0、負數、'0x10'、'50%'、'500px'、NaN、Infinity)時圖與外框皆使用400，不收百分比，預設無
+ * @vue-prop {Number} [options.chart.height] 輸入繪圖高度數字，單位px，須大於0，優先於組件height，亦可給數字字串，未給或無效(如0、負數、'0x10'、'300px'、NaN、Infinity)時圖與外框皆使用組件height；給'50%'等大於0之百分比(只適用於height)者由Highcharts依圖寬換算圖高，外框仍使用組件height，預設無
+ * @vue-prop {Number} [height=400] 輸入繪圖高度數字，單位px，須大於0，無效時使用400，當options.chart.height有效時則不使用，預設400
+ * @vue-computed {Boolean} hasOptions 回傳是否有給予options布林值
  * @vue-computed {Number} widthInp 回傳實際使用之繪圖寬度數字
  * @vue-computed {Number} heightInp 回傳實際使用之繪圖高度數字
- * @vue-computed {Object} optionsEff 回傳實際傳給Highcharts之設定物件，chart.width給了而非有效數字者，與chart.height像數字而非有效數字者(如'0x10'、Infinity)予以移除，其餘與options相同
+ * @vue-computed {Object} optionsEff 回傳實際傳給Highcharts之設定物件，chart之寬高皆可用者為options本身，否則為其複本並補上實際使用之寬高
  */
 export default {
     components: {
@@ -38,7 +47,7 @@ export default {
     props: {
         options: {
             type: Object,
-            default: () => {},
+            default: () => OPTIONS_ABSENT,
         },
         // width: {
         //     type: Number,
@@ -55,13 +64,18 @@ export default {
     },
     computed: {
 
+        hasOptions: function() {
+            let vo = this
+            return !!vo.options && vo.options !== OPTIONS_ABSENT
+        },
+
         widthInp: function() {
             //console.log('computed widthInp')
 
             let vo = this
 
             //w, 優先使用options內寬度
-            let w = getENum(get(vo, 'options.chart.width'), 400)
+            let w = getSize(get(vo, 'options.chart.width'), 400)
 
             return w
         },
@@ -72,32 +86,33 @@ export default {
             let vo = this
 
             //h, 優先使用options內高度
-            let h = getENum(get(vo, 'options.chart.height'), getENum(vo.height, 400))
+            let h = getSize(get(vo, 'options.chart.height'), getSize(vo.height, 400))
 
             return h
         },
 
-        //optionsEff, 圖寬給了而非有效數字者, 與圖高像數字而非有效數字者(如'0x10'、Infinity), 自傳給Highcharts之設定移除, 否則Highcharts會自行轉型而與外框尺寸不符; 其餘原樣傳遞
-        //圖高保留'50%'等寫法, 由Highcharts依圖寬換算; 百分比只適用於height, Highcharts之width不收百分比(會算成NaN)
+        //optionsEff, chart之寬高未給或無效者補上實際使用之值, 否則Highcharts會自行取用容器尺寸或轉型而與外框不符
+        //圖高為百分比者保留, 由Highcharts依圖寬換算; 百分比只適用於height, Highcharts之width不收百分比(會算成NaN)
+        //補值時用深複本而不與options共用內層: 就地改動options內容(如series.push)後, 新舊設定之內容才比得出不同而更新圖表; 不改動使用端給予之物件
         optionsEff: function() {
             let vo = this
             let chart = get(vo, 'options.chart')
-            let w = get(chart, 'width')
-            let h = get(chart, 'height')
-            let ks = []
-            if (w !== undefined && !isenum(w)) {
-                ks.push('width')
+            let w = getSize(get(chart, 'width'), null)
+            let h = getSize(get(chart, 'height'), null)
+            if (h === null && isPercent(get(chart, 'height'))) {
+                h = get(chart, 'height')
             }
-            if (isnum(h) && !isenum(h)) {
-                ks.push('height')
-            }
-            if (ks.length === 0) {
+            if (w !== null && h !== null) {
                 return vo.options
             }
-            return {
+            return cloneDeep({
                 ...vo.options,
-                chart: omit(chart, ks),
-            }
+                chart: {
+                    ...chart,
+                    width: vo.widthInp,
+                    height: h !== null ? h : vo.heightInp,
+                },
+            })
         },
 
     },

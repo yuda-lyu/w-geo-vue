@@ -10,7 +10,7 @@ import WSptLiqPlotDepthsWithGradesAndTools from './WSptLiqPlotDepthsWithGradesAn
 
 let WGeoVue = {
     install: function(Vue) {
-        Vue.component('w-plot-2-d', WPlot2d)
+        Vue.component('w-plot-2d', WPlot2d)
         Vue.component('w-soil-column', WSoilColumn)
         Vue.component('w-soil-column-with-anchors', WSoilColumnWithAnchors)
         Vue.component('w-spt-liq-analysis', WSptLiqAnalysis)
